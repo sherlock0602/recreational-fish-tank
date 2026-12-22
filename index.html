@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.14</title>
+<title>立體悠閒教室水族箱 v19.15</title>
 <style>
   * {
     margin: 0;
@@ -216,11 +216,35 @@ option{background:#fff;color:#154052}
  #scoreBoard .timer-pill{padding:3px 4px}
  #scoreBoard #restart{padding:0 6px}
 }
+#rodHUD,#rodDone section{font-family:system-ui,sans-serif;color:#104653;background:#f1fffee0;backdrop-filter:blur(9px);border:1px solid #fffd;box-shadow:0 6px 24px #164e6826}
+#rodHUD{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));z-index:22;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:16px;width:max-content;max-width:94vw;box-sizing:border-box;padding:10px 14px;border-radius:22px;pointer-events:none}
+.rodInfo{display:grid;gap:3px;min-width:284px;font-size:16px}
+.rodInfo small,#rodDone small{color:#237684;font-weight:700;letter-spacing:1px}
+.rodKeys{display:flex;gap:6px;justify-content:center}
+.rodKeys button{pointer-events:auto;touch-action:manipulation;cursor:pointer;color:#134f5c;background:#fff9;border:1px solid #28899c44;border-radius:22px;font:bold 14px system-ui;padding:9px 13px;white-space:nowrap}
+.rodKeys button:hover{background:white}
+#rodHUD.hooked,#rodAgain{background:#094e60;color:#fff9ae}
+#rodHUD.hooked small{color:#afffec}
+#rodHUD.hooked button{background:#e3fffd}
+#rodDone{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#06364838}
+#rodDone section{padding:28px;border-radius:26px;text-align:center;max-width:min(84vw,370px);box-sizing:border-box}
+#rodTotal{display:block;font-size:42px;margin:12px 0;color:#09756f}
+#rodList{margin:10px 0 24px;line-height:1.7;font-size:14px}
+@media(max-width:610px){#rodHUD{flex-direction:column;gap:6px;padding:7px 10px;text-align:center}.rodInfo{font-size:14px;min-width:0}.rodKeys button{padding:7px 10px}}
 </style>
 </head>
 <body>
 
-<canvas id="tank"></canvas>
+<canvas id="tank"></canvas><section id="rodHUD" hidden>
+  <div class="rodInfo"><small id="rodStats"></small><strong id="rodText" aria-live="polite"></strong></div>
+  <div class="rodKeys"><button id="rodPause">暫停</button><button id="rodRestart">重開一局</button><button id="rodExit">結束</button></div>
+</section>
+<div id="rodDone" hidden><section>
+  <small>小豆芽釣魚　·　本輪紀錄</small>
+  <strong id="rodTotal"></strong><b id="rodSummary"></b><div id="rodList"></div>
+  <div class="rodKeys"><button id="rodAgain">再釣一局</button><button id="rodReturn">回水族箱</button></div>
+</section></div>
+
 
 <div class="score-board" id="scoreBoard">
   <span>你</span>
@@ -253,6 +277,7 @@ option{background:#fff;color:#154052}
   <output id="meter" style="text-align:center;color:#073f50;background:#ffffffa8;border-radius:14px;font:13px/24px sans-serif">效能偵測中</output>
   <button class="btn" id="quality">畫質：標準</button>
   <button class="btn" id="btnGame">小遊戲：搶泡泡</button>
+  <button class="btn" id="rodStart">小豆芽釣魚</button>
   <button class="btn" id="btnFeed">輕撒飼料</button>
   <button class="btn" id="sprout">小豆芽特寫</button>
   <button class="btn" id="btnEvent">隨機事件</button>
@@ -854,6 +879,7 @@ option{background:#fff;color:#154052}
     if(paused||resultOverlay.classList.contains('show'))return;
     const x=e.clientX,y=e.clientY;
     if(e.button!=null&&e.button!==0)return;
+    if(trip){if(e.isPrimary!==false)anglerTap(x,y);return}
     if(gameActive){
       for(let i=gameBubbles.length-1;i>=0;i--){
         const b=gameBubbles[i];
@@ -1190,7 +1216,7 @@ option{background:#fff;color:#154052}
   }
   function wreck(){return {x:width*.38,y:height-36,s:Math.min(1.38,width/860,height/575)}}
   function launchDive(ms){
-    if(gameActive||theme!==6)return;
+    if(trip||gameActive||theme!==6)return;
     diveIn-=ms;
     if(diveIn>0)return;
     if(fishes.some(f=>f.dive&&f.dive.toCastle===nextCastle))return;
@@ -1365,7 +1391,7 @@ option{background:#fff;color:#154052}
     sproutBtn.textContent=closeUp?'收起特寫':'小豆芽特寫';
   });
   function magnify(){
-    if(!closeUp||gameActive)return;
+    if(!closeUp||gameActive||trip)return;
     const z=Math.min(6,(width-24)/157,height*.52/92);
     ctx.save();ctx.translate(width*.5,height*.5+z*10);ctx.scale(z,z);
     ctx.beginPath();ctx.roundRect(-78,-56,156,92,5);ctx.clip();
@@ -1386,7 +1412,7 @@ option{background:#fff;color:#154052}
       y=detail?Math.sin(t*1.6):wave(x)+1, s=detail?1:Math.min(1.09,width/335)*(1-.23*swell()),
       a=detail?.028*Math.cos(t*1.6):Math.atan2(wave(x+40)-wave(x-40),80)*.58;
     const e=events.find(o=>o.type==='fishing');
-    const bend=e?Math.min(1,e.age*2,e.state==='up'?e.currentDepth/52:1):0;
+    const bend=trip?.fish?(trip.stage==='cast'?Math.min(1,trip.age/.45):trip.stage==='reel'?Math.max(0,1-trip.age*2):1):e?Math.min(1,e.age*2,e.state==='up'?e.currentDepth/52:1):0;
     const tipX=61+27*bend,tipY=-40+18*bend+1.2*Math.sin(t*3);
     const dot=(...p)=>ellipse(ctx,...p),shape=(c,...p)=>poly(ctx,c,...p);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);
@@ -1430,8 +1456,9 @@ option{background:#fff;color:#154052}
       for(let j=0;j<3;j++)dot(15+Math.sin(t*2.35)*2,5+j*.5,7+j*3+Math.sin(t*3),.18,'#ffffff8a');
     }
     ctx.restore();
-    if(!e)return;
+    if(!e&&!trip)return;
     const tx=x+s*(tipX*Math.cos(a)-tipY*Math.sin(a)),ty=y+s*(tipY*Math.cos(a)+tipX*Math.sin(a));
+    if(trip){drawRig(tx,ty);return}
     if(detail){
       const v=Math.sin(t*3),u=tx+Math.sin(t*1.5)*2;
       curve('#375965a0',.36,tx,ty,tx+2,ty/2,u,v);
@@ -1517,7 +1544,7 @@ option{background:#fff;color:#154052}
     triggerRandomEvent(type)
   });
   function updateAndDrawEvent(elapsed){
-    if(!gameActive){
+    if(!gameActive&&!trip){
       castIn-=elapsed;
       if(castIn<=0&&events.length<5&&!events.some(o=>o.type==='fishing'))triggerRandomEvent('fishing');
       nextEventTime-=elapsed;
@@ -2513,7 +2540,7 @@ option{background:#fff;color:#154052}
     const choices=[],taken=[];
     for(const f of fishes){
       const old=f.meal;f.meal=null;
-      if(f.dive||f.depart>0||f.hunger<=.18||f.shockTimer||f.lifeState!=='normal'||(gameActive&&getRivalInfo(f)))continue;
+      if(f===trip?.fish||f.dive||f.depart>0||f.hunger<=.18||f.shockTimer||f.lifeState!=='normal'||(gameActive&&getRivalInfo(f)))continue;
       let nearest=null,best=125+f.hunger*(f.trait==='貪吃'?355:235);
       for(const p of foods){
         // Leave settled pellets to shrimp and crabs.
@@ -2537,7 +2564,7 @@ option{background:#fff;color:#154052}
 
     for(const f of fishes){
       f.ax=f.ay=0;f.size=f.radius();
-      f.neighbors=0;f.fixed=f.dive||f.lifeState==='leaving'||f.shockTimer||(gameActive&&getRivalInfo(f));
+      f.neighbors=0;f.fixed=f===trip?.fish||f.dive||f.lifeState==='leaving'||f.shockTimer||(gameActive&&getRivalInfo(f));
     }
     for(let i=0;i<fishes.length;i++)for(let j=i+1;j<fishes.length;j++){
       const a=fishes[i],b=fishes[j];
@@ -2721,6 +2748,142 @@ option{background:#fff;color:#154052}
   }
 
   const el=id=>document.getElementById(id);
+  // Fishing uses a separate round clock. Only one real fish follows the lure.
+  let trip=null;
+  const species={blue:'霓虹燈魚',gold:'金魚',clown:'小丑魚',angelfish:'神仙魚',guppy:'孔雀魚',betta:'鬥魚',koi:'錦鯉',arowana:'金龍魚',whale:'鯨鯊'};
+  const smoothCast=t=>t*t*(3-2*t);
+  function releaseFish(){
+    const f=trip?.fish;if(!f)return;
+    const dir=f.x<width/2?1:-1;
+    f.vx=dir*f.baseSpeed;f.vy=.6;f.angle=f.targetAngle=Math.atan2(f.vy,f.vx);
+    f.rest=0;f.depart=0;f.wanderTimer=65;f.meal=null;trip.fish=null;
+  }
+  function fishNotice(msg){
+    const r=trip;
+    el('rodText').textContent=msg;
+    el('rodStats').textContent='第 '+Math.min(8,r.n+(r.stage==='ready'?1:0))+' / 8 竿　'+r.count+' 尾　'+r.points+' 分';
+    el('rodHUD').classList.toggle('hooked',r.stage==='bite'&&!r.pause);
+  }
+  function newTrip(){
+    if(gameActive)return;
+    if(trip?.pause)pauseTrip();releaseFish();
+    feeders.clear();
+    for(let i=events.length-1;i>=0;i--)if(events[i].type==='fishing')events.splice(i,1);
+    hook=null;
+    trip={stage:'ready',age:0,n:0,points:0,count:0,seen:new Set(),pause:false,fish:null};
+    el('controls').hidden=true;el('fold').hidden=true;el('fold').textContent='展開工具';
+    el('rodHUD').hidden=false;el('rodDone').hidden=true;el('rodPause').textContent='暫停';
+    fishNotice('點水中選落點，浮標沉下再點一下收竿');
+  }
+  function exitTrip(){
+    if(trip?.pause)pauseTrip();releaseFish();trip=null;castIn=rand(13000,24000);
+    el('rodHUD').hidden=el('rodDone').hidden=true;el('fold').hidden=false;
+  }
+  function pauseTrip(){
+    const r=trip;if(!r||r.stage==='done')return;
+    r.pause=!r.pause;
+    if(r.pause){r.message=el('rodText').textContent;r.at=performance.now();fishNotice('已暫停')}
+    else{
+      previous=performance.now();
+      for(const e of events)if(e.start!=null)e.start+=previous-r.at;
+      fishNotice(r.message)
+    }
+    el('rodPause').textContent=r.pause?'繼續':'暫停'
+  }
+  for(const id of ['rodStart','rodRestart','rodAgain'])el(id).addEventListener('click',newTrip);
+  for(const id of ['rodExit','rodReturn'])el(id).addEventListener('click',exitTrip);
+  el('rodPause').addEventListener('click',pauseTrip);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&trip&&!trip.pause)pauseTrip()});
+  function anglerTap(x,y){
+    const r=trip;if(!r||r.pause)return;
+    if(r.stage==='ready'){
+      x=clamp(x,45,width-45);
+      y=clamp(y,surfaceY+55,Math.max(surfaceY+60,height-125));
+      const available=fishes.filter(f=>!f.dive&&!f.shockTimer&&f.lifeState==='normal'&&f.x>0&&f.x<width);
+      const cost=f=>Math.hypot(f.x-x,f.y-y);
+      const f=available.sort((a,b)=>cost(a)-cost(b))[0];
+      if(!f){fishNotice('魚群休息中，稍等一下再拋竿');return}
+      const dir=x<width*.26?-1:x>width*.74?1:f.x<x?1:-1;
+      Object.assign(r,{stage:'cast',age:0,fish:f,dir,x:x/width,y:(y-surfaceY)/(height-surfaceY),
+        sx:f.x/width,sy:(f.y-surfaceY)/(height-surfaceY),face:f.yaw,travel:clamp(cost(f)/145,.86,3),wait:rand(.78,1.95),window:f.large?1.05:1.42});
+      f.rest=0;f.meal=null;r.n++;fishNotice('拋竿中…');return
+    }
+    if(r.stage==='bite'){
+      const f=r.fish,name=species[f.type],fresh=!r.seen.has(name);
+      const points=(f.large?30:10)+(fresh?5:0);
+      r.seen.add(name);r.count++;r.points+=points;
+      r.stage='reel';r.age=0;spawnSparkles(f.x,f.y,'#fff1a8');
+      fishNotice(name+'  +'+points+(fresh?'　首次釣到！':'　上鉤了！'));
+    }else if(r.stage==='wait'||r.stage==='swim'){
+      finishCast('太早收竿了，等浮標沉下再點')
+    }
+  }
+  function finishCast(text){
+    releaseFish();trip.stage='rest';trip.age=0;fishNotice(text)
+  }
+  function advanceTrip(dt){
+    const r=trip;if(!r||r.pause||r.stage==='done'||r.stage==='ready')return;
+    r.age+=dt;
+    if(r.stage==='rest'){
+      if(r.age<1.15)return;
+      if(r.n>=8){
+        r.stage='done';el('rodHUD').hidden=true;el('rodDone').hidden=false;
+        el('rodTotal').textContent=r.points+' 分';
+        el('rodSummary').textContent='8 竿釣到 '+r.count+' 尾，共 '+r.seen.size+' 種';
+        el('rodList').textContent=[...r.seen].join('、')||'等浮標沉下，看到「收竿！」再點一下';
+      }else{r.stage='ready';fishNotice('點水中再拋一竿，試試不同的魚種')}
+      return
+    }
+    const f=r.fish,x=r.x*width,y=surfaceY+r.y*(height-surfaceY);
+    f.tailPhase+=dt*6;f.breath+=dt*3;
+    if(r.stage==='cast'){
+      if(r.age<.48)return;
+      r.stage='swim';r.age=0;addRipple(x,wave(x));fishNotice('魚正在靠近，先別收竿')
+    }
+    if(r.stage==='swim'&&r.age>=r.travel){r.stage='wait';r.age=0;fishNotice('輕輕試餌，再等一下…')}
+    if(r.stage==='wait'&&r.age>=r.wait){r.stage='bite';r.age=0;fishNotice('收竿！點一下畫面');addRipple(x,wave(x))}
+    if(r.stage==='bite'&&r.age>=r.window){finishCast('魚溜走了，下次快一點！');return}
+    const u=r.stage==='swim'?smoothCast(Math.min(1,r.age/r.travel)):1;
+    const lift=r.stage==='reel'?smoothCast(Math.min(1,r.age/.93)):0;
+    const pull=r.stage==='bite'?12*Math.sin(7*r.age):0;
+    r.hx=x+pull+(r.dir*8)*lift;
+    r.hy=y+(surfaceY+Math.max(34,f.radius()*.84)-y)*lift+(r.stage==='bite'?9*Math.sin(9*r.age):0);
+    const offset=r.dir*f.radius()*(f.large?.92:.82);
+    const nibble=r.stage==='wait'?r.dir*(1+Math.sin(r.age*10))*5:0;
+    f.x=r.sx*width*(1-u)+(r.hx-offset)*u-nibble;
+    f.y=surfaceY+r.sy*(height-surfaceY)*(1-u)+(r.hy-surfaceY)*u+Math.sin(u*Math.PI)*12;
+    f.yaw=r.face+(r.dir-r.face)*Math.min(1,u*3);
+    f.vx=r.dir;f.vy=-.45*Math.sin(lift*Math.PI);
+    if(r.stage==='reel'&&r.age>=1.22){addRipple(f.x,f.y);finishCast('已放回水中　'+species[f.type])}
+  }
+  function drawRig(tx,ty){
+    const r=trip;if(!r.fish)return;
+    const cast=r.stage==='cast',bite=r.stage==='bite',reel=r.stage==='reel';
+    const u=cast?Math.min(1,r.age/.48):1;
+    const x=tx+(r.x*width-tx)*u;
+    const dip=bite?22+Math.sin(r.age*14)*3:r.stage==='wait'?3+4*Math.sin(10*r.age):0;
+    const y=ty+(wave(x)-3+dip-ty)*u-Math.min(ty-4,36)*Math.sin(Math.PI*u);
+    const depth=r.stage==='swim'?smoothCast(Math.min(1,r.age/.65)):1;
+    const hx=cast?x:r.hx,hy=cast?y+8:y+(r.hy-y)*depth;
+    ctx.save();
+    curve('#35607cb0',1.4,tx,ty,(tx+x)/2,(ty+y)/2+Math.min(18,Math.abs(tx-x)*.04),x,y);
+    curve('#ffffffd9',1.6,x,y,x+5,(y+hy)/2,hx,hy);
+    const dot=(...p)=>ellipse(ctx,...p);
+    if(!cast){
+      ctx.strokeStyle='#ffffffbc';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,wave(x),18+3*Math.sin(clock*7),4,0,0,Math.PI*2);ctx.stroke()
+    }
+    curve('#904b32',2,x,y,x,y-9,x,y-17);
+    dot(x,y-17,2.8,2.8,'#ff7547');dot(x,y,8,10,'#fff9ed');dot(x,y-4,8,6,'#fa5344');dot(x-2,y-6,2,1.5,'#ffffffbf');
+    dot(hx,hy,7,7,'#fff6bbad');dot(hx,hy,4,4,'#fb933b');
+    if(bite){
+      ctx.beginPath();ctx.arc(hx,hy,24,-Math.PI/2,Math.PI*2*(1-r.age/r.window)-Math.PI/2);
+      ctx.strokeStyle='#fff378';ctx.lineWidth=4;ctx.stroke();
+      const px=clamp(hx,65,width-65),py=hy-53;
+      ctx.fillStyle='#124759';ctx.beginPath();ctx.roundRect(px-49,py-17,98,34,17);ctx.fill();
+      ctx.fillStyle='#fff7a2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 18px "Noto Sans CJK TC","Microsoft JhengHei",sans-serif';ctx.fillText('收竿！',px,py+1)
+    }
+    ctx.restore()
+  }
   let theme=6,weather=1,lighting=0,night=0,amber=0,cloud=0,wet=0;
   const waters=[['#72e3cf','#098f92','#063842'],['#77eff9','#0878bf','#02254d'],['#9bdac8','#328790','#072936'],['#356697','#133261','#060e2d'],['#f2d8bc','#58aba3','#164954'],['#584396','#182764','#070d29']];
   el('theme').addEventListener('change',e=>{theme=+e.target.value;for(const f of fishes)f.dive=null;diveIn=1200;nextCastle=false;
@@ -3073,7 +3236,7 @@ option{background:#fff;color:#154052}
       }
   }
   function animate(time) {
-    if(paused){requestAnimationFrame(animate);return}
+    if(paused||trip?.pause){requestAnimationFrame(animate);return}
     if(time<deadline-.5){requestAnimationFrame(animate);return}
     deadline=(time-deadline>17?time:deadline)+1000/60;
     nFrames++;
@@ -3116,14 +3279,15 @@ option{background:#fff;color:#154052}
     while(fishDebt+1e-7>=1000/60){
       if(gameActive)assignTargets();
       chooseMeals();
-      for(const fish of fishes)fish.update();
+      for(const fish of fishes)if(fish!==trip?.fish)fish.update();
       giveSpace();
       if(gameActive)stepBubbles();
       fishDebt-=1000/60;
     }
+    advanceTrip(elapsed*.001);
     fishes.sort((a, b) => a.z - b.z);
 
-    for (const fish of fishes) { if (fish.z < 0.5) fish.draw(); }
+    for (const fish of fishes) { if (fish!==trip?.fish && fish.z < 0.5) fish.draw(); }
     if(theme===6){drawWreck();drawCastle();}
     drawSand();
     ctx.drawImage(bed,0,height-108);
@@ -3176,7 +3340,7 @@ option{background:#fff;color:#154052}
       ctx.restore();
     }
 
-    for (const fish of fishes) { if (fish.z >= 0.5) fish.draw(); }
+    for (const fish of fishes) { if (fish!==trip?.fish && fish.z >= 0.5) fish.draw(); }
     if(theme===0||theme===4||theme===3)drawPlants(time, 'front');
 
     for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -3219,7 +3383,7 @@ option{background:#fff;color:#154052}
       ctx.beginPath(); ctx.ellipse(r.x,r.y,r.r,r.r*(r.y===surfaceY?.13:1),0,0,Math.PI*2); ctx.stroke();
     }
 
-    drawSurfaceLine(time);updateAndDrawEvent(elapsed);drawRaft(elapsed);motes(time);veil();magnify();ctx.restore();
+    drawSurfaceLine(time);updateAndDrawEvent(elapsed);if(trip?.fish)trip.fish.draw();drawRaft(elapsed);motes(time);veil();magnify();ctx.restore();
     requestAnimationFrame(animate);
   }
 
