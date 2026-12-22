@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.15</title>
+<title>立體悠閒教室水族箱 v19.16</title>
 <style>
   * {
     margin: 0;
@@ -636,6 +636,7 @@ option{background:#fff;color:#154052}
         life: 1
       });
     }
+    nextMealScan=0;
     if (foods.length >= CONFIG.maxFoodBeforeClean) {
       triggerFoodCleanEvent();
     }
@@ -2119,7 +2120,7 @@ option{background:#fff;color:#154052}
         this.z=this.zGoal=rand(.56,.85)
       }
       this.dive=null;this.meal=null;this.dxSpace=this.dySpace=0;this.linger=0;this.limit=rand(480,820);this.depart=0;this.rendezvous=null;this.schoolTime=rand(100,480);this.schooling=true;
-      this.mark=rand(-.13,.13);this.hunger=rand(.38,.92);this.rest=0;this.restDue=rand(450,1650);
+      this.lastBite=0;this.chew=0;this.digest=0;this.gape=false;this.mark=rand(-.13,.13);this.hunger=rand(.38,.92);this.rest=0;this.restDue=rand(450,1650);
       this.trait=['好奇','膽小','貪吃','悠閒','活潑'][fishes.length%5];this.action='巡游';
       this.flee=0;this.pushX=this.pushY=0;
       if (spawnFromEdge) {
@@ -2147,7 +2148,10 @@ option{background:#fff;color:#154052}
       return this.baseSize*this.growth*(theme===6?.72+this.z*.70:.77+this.z*1.06)}
     ecology(speed){
       this.action='巡游';this.pushX=this.pushY=0;
-      this.hunger=Math.min(1,this.hunger+(this.trait==='貪吃'?.00039:.00021));
+      if(this.lastBite>0)this.lastBite--;else this.hunger=Math.min(1,this.hunger+(this.trait==='貪吃'?.00039:.00021));
+      if(this.chew>0)this.chew--;
+      this.gape=false;
+      if(this.digest&&this.hunger>.18){this.digest=0;this.hunger=.59}
       if(this.flee>0){this.flee--;this.action='躲避';return [speed*3.4,.15]}
       const lazy=this.trait==='悠閒';
       if(this.dive&&theme===6&&!gameActive){
@@ -2159,19 +2163,34 @@ option{background:#fff;color:#154052}
         if(d.stage>1||--d.ttl<=0){this.dive=null;this.zGoal=.78;this.wanderTimer=1}
         return [1.46,.115]
       }
-      const meal=this.meal&&foods.includes(this.meal)&&this.meal.vy&&this.meal.y<height-58?this.meal:null;
-      const range=meal?dist(this.x,this.y,meal.x,meal.y):Infinity;
+      const meal=this.meal&&foods.includes(this.meal)&&this.meal.vy&&this.meal.y<height-48?this.meal:null;
       if(meal){
-        this.rest=0;this.action='覓食';
-        this.targetAngle=Math.atan2(meal.y-this.y,meal.x-this.x);
-        if(range<this.radius()*.91+3){
-          foods.splice(foods.indexOf(meal),1);this.meal=null;this.happyTimer=50;
-          this.hunger=Math.max(0,this.hunger-.225);
-          this.growth=Math.min(this.maxGrowth,this.growth+.012);
-          if(this.growth>=this.maxGrowth){this.lifeState='full_stay';this.fullTimer=rand(520,840)}
-          if(this.hunger<=.18)this.restDue=1;
+        this.rest=this.depart=0;this.action='覓食';
+        const m=snout(this),dx=meal.x-m.x,dy=meal.y-m.y,gap=Math.hypot(dx,dy),r=this.radius();
+        const grab=Math.min(32,13+r*.24);
+        const near=gap<grab;
+        this.gape=near&&!this.chew;
+        if(near&&!this.chew){
+          // Pull a nearby loose pellet in over a few frames, then swallow at the lips.
+          meal.x-=dx*.46;meal.y-=dy*.46;
+          if(gap<4.5){
+            foods.splice(foods.indexOf(meal),1);this.meal=null;this.happyTimer=36;
+            this.lastBite=24;this.chew=this.large?7:10;
+            nextMealScan=Math.min(nextMealScan,1);
+            this.hunger=Math.max(0,this.hunger-.82/capacity(this));
+            this.growth=Math.min(this.maxGrowth,this.growth+.012);
+            if(this.growth>=this.maxGrowth){this.lifeState='full_stay';this.fullTimer=rand(520,840)}
+            if(this.hunger<=.180001){
+              this.hunger=0;this.lastBite=0;this.digest=1;this.restDue=rand(340,780);
+              this.depart=rand(135,225);this.departAngle=Math.atan2(this.y>height*.55?-.65:.65,this.x<width*.25?1:this.x>width*.75?-1:Math.cos(this.angle)>0?1:-1);
+            }
+          }
+          return [speed*.35,.04]
         }
-        return [speed*(1.5+this.hunger),.058];
+        if(gap<grab&&this.chew)return [speed*.34,.035];
+        const tx=meal.x-this.x,ty=meal.y-this.y;
+        this.targetAngle=Math.atan2(ty+Math.min(10,gap*.08),tx);
+        return [Math.min(speed*1.5*(1.5+this.hunger),.62+gap*.028),.115]
       }
       // A visit ends with an independent swim, even if companions stay behind.
       if(this.depart>0){
@@ -2350,7 +2369,7 @@ option{background:#fff;color:#154052}
 
       const desiredVx = Math.cos(this.angle) * targetSpeed;
       const desiredVy = Math.sin(this.angle) * targetSpeed;
-      const accel = chasedBubble ? (isLightning ? 0.34 : (pace===1?.12:.20)) : 0.032;
+      const accel = chasedBubble ? (isLightning ? 0.34 : (pace===1?.12:.20)) : this.action==='覓食'&&!isRival?.105:.032;
       this.vx += (desiredVx - this.vx) * accel;
       this.vy += (desiredVy - this.vy) * accel;
 
@@ -2426,7 +2445,7 @@ option{background:#fff;color:#154052}
       ctx.scale((this.yaw<0?-1:1)*s,s);
       const oval=(x,y,w,r,c,a=0)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,r,a,0,Math.PI*2);ctx.fill()};
       const line=(x,y,u,v,w,c)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
-      const breath=Math.sin(this.breath), bite=this.happyTimer>28;
+      const breath=Math.sin(this.breath), bite=this.gape||this.happyTimer>28;
       const eye=(x,y)=>{oval(x,y,.115,.115,'#ffcd74');oval(x,y,.091,.095,'#08142b');oval(x+.022,y-.033,.032,.032,'white')};
       ctx.save();
       ctx.scale(.33+.67*side,1);
@@ -2533,30 +2552,59 @@ option{background:#fff;color:#154052}
     }
   }
   let nextMealScan=0;
+  // Track the mouth in the same turning and tilting coordinates used by draw().
+  function snout(f){
+    const side=Math.min(1,Math.abs(f.yaw)),sign=f.yaw<0?-1:1,R=f.radius();
+    const tilt=Math.atan2(f.vy,Math.abs(f.vx)+(f.large?.08:.05))*(f.large?.45:.48)*side*sign;
+    const face=clamp((.52-side)*3.9,0,1);
+    const x=sign*R*((f.large?1.035*(.24+.76*side):.846*(.33+.67*side))*(1-face)+face*side*(f.large?.44:.49));
+    const y=R*((f.large?(f.type==='whale'?.013:-.06):.046)*(1-face)+face*(f.large?.036:.09));
+    return {x:f.x+x*Math.cos(tilt)-y*Math.sin(tilt),y:f.y+x*Math.sin(tilt)+y*Math.cos(tilt)}
+  }
+  function capacity(f){
+    return f.type==='whale'?55:f.type==='arowana'?36:f.trait==='貪吃'?24:16;
+  }
   function chooseMeals(){
-    if(!foods.length||cleanEvent){for(const f of fishes)f.meal=null;nextMealScan=0;return}
+    if(!foods.length||cleanEvent){
+      for(const f of fishes)f.meal=null;
+      nextMealScan=0;return
+    }
     if(nextMealScan-->0)return;
-    nextMealScan=9;
-    const choices=[],taken=[];
+    nextMealScan=4;
+    const usable=foods.filter(p=>p.vy&&p.y<height-48);
+    const queue=[],claimed=new Set(),zones=[];
     for(const f of fishes){
       const old=f.meal;f.meal=null;
-      if(f===trip?.fish||f.dive||f.depart>0||f.hunger<=.18||f.shockTimer||f.lifeState!=='normal'||(gameActive&&getRivalInfo(f)))continue;
-      let nearest=null,best=125+f.hunger*(f.trait==='貪吃'?355:235);
-      for(const p of foods){
-        // Leave settled pellets to shrimp and crabs.
-        if(!p.vy||p.y>height-58)continue;
-        const dx=f.x-p.x,dy=f.y-p.y,bonus=p===old?32:0;
+      if(f===trip?.fish||f.dive||f.flee||f.digest||f.hunger<=.18||f.shockTimer||f.lifeState!=='normal'||(gameActive&&getRivalInfo(f)))continue;
+      const mouth=snout(f),reach=1.5*(125+f.hunger*(f.trait==='貪吃'?355:235));
+      let best=reach;
+      for(const p of usable){
+        const dx=p.x-mouth.x,dy=p.y-mouth.y,bonus=p===old?38:0;
+        if(Math.abs(dx)>=best+bonus||Math.abs(dy)>=best+bonus)continue;
+        best=Math.min(best,Math.sqrt(dx*dx+dy*dy)-bonus)
+      }
+      if(best<reach)queue.push({f,mouth,old,reach,score:best-35*f.hunger})
+    }
+    queue.sort((a,b)=>a.score-b.score);
+    for(const {f,mouth,old,reach} of queue){
+      let best=reach,pick=null;
+      for(const p of usable){
+        if(claimed.has(p))continue;
+        const dx=p.x-mouth.x,dy=p.y-mouth.y,bonus=p===old?38:0;
         if(Math.abs(dx)>=best+bonus||Math.abs(dy)>=best+bonus)continue;
         const d=Math.sqrt(dx*dx+dy*dy)-bonus;
-        if(d<best){best=d;nearest=p}
+        if(d>=best)continue;
+        if(zones.some(z=>z.count>=z.cap&&(p.x-z.x)**2+(p.y-z.y)**2<95*95))continue;
+        best=d;pick=p
       }
-      if(nearest)choices.push({f,p:nearest,score:best-f.hunger*40})
-    }
-    choices.sort((a,b)=>a.score-b.score);
-    for(const c of choices){
-      if(taken.includes(c.p))continue;
-      if(taken.filter(p=>dist(c.p.x,c.p.y,p.x,p.y)<95).length>=3)continue;
-      c.f.meal=c.p;taken.push(c.p);
+      if(!pick)continue;
+      let zone=zones.find(z=>(pick.x-z.x)**2+(pick.y-z.y)**2<95*95);
+      if(!zone){
+        let pellets=0;
+        for(const p of usable)if((p.x-pick.x)**2+(p.y-pick.y)**2<95*95)pellets++;
+        zone={x:pick.x,y:pick.y,count:0,cap:Math.min(8,3+Math.floor(pellets/4))};zones.push(zone)
+      }
+      zone.count++;claimed.add(pick);f.meal=pick
     }
   }
   // Let fish cross paths and only ease apart when their bodies overlap.
@@ -2585,7 +2633,7 @@ option{background:#fff;color:#154052}
       if(f.fixed)continue;
       // Stay together unless the same small area remains crowded for several seconds.
       f.linger=(f.neighbors>=2&&!f.depart)?f.linger+1:Math.max(0,f.linger-3);
-      if(f.linger>f.limit&&!f.rest){
+      if(f.linger>f.limit&&!f.rest&&!f.meal){
         f.linger=0;f.limit=rand(480,820);f.depart=rand(220,365);
         f.departAngle=Math.atan2(f.y>height*.55?rand(-1,-.3):rand(.25,.8),f.x<width/2?1:-1);
         f.meal=null;f.wanderTimer=1;
@@ -2593,7 +2641,7 @@ option{background:#fff;color:#154052}
       const pad=Math.min(width*.13,60);
       if(f.x<pad)f.ax+=.48;
       if(f.x>width-pad)f.ax-=.48;
-      if(f.y<surfaceY+42)f.ay+=.5;
+      if(f.y<surfaceY+42&&!f.meal)f.ay+=.5;
       if(f.y>height-77&&!f.meal)f.ay-=.72;
       const k=Math.max(1,Math.hypot(f.ax,f.ay)/1.36);
       f.dxSpace=(f.dxSpace||0)*.83+.17*f.ax/k;
@@ -2668,7 +2716,8 @@ option{background:#fff;color:#154052}
     path(fin,()=>{ctx.moveTo(.46,.055);ctx.quadraticCurveTo(.25,.12,-.13,.46+kick);ctx.quadraticCurveTo(.18,.45+kick,.46,.16)});
     for(let i=0;i<4;i++)curve('#e7f9ee77',.009,.41,.11+i*.014,.18,.28+i*.019,-.063+i*.035,.422+kick);
     eye(.813,-.091);
-    const bite=f.happyTimer>25?.043:0;
+    const bite=f.gape||f.happyTimer>28?.043:0;
+    if(bite)blob(1.001,shark?.024:-.041,.07,.032,'#53313a',shark?0:-.48);
     curve('#412e29',.018,.908,.027+bite,1.018,.02,1.078,shark?.005:-.097);
     if(!shark)for(let i=0;i<2;i++)curve('#924918',.012,1.05,-.069,1.16,-.084-i*.027,1.22,-.17-i*.055+.031*sw);
     ctx.restore();
