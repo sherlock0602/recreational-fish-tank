@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.16</title>
+<title>立體悠閒教室水族箱 v19.17</title>
 <style>
   * {
     margin: 0;
@@ -283,6 +283,7 @@ option{background:#fff;color:#154052}
   <button class="btn" id="btnEvent">隨機事件</button>
 <select id="show" class="btn" aria-label="指定播放事件">
 <option value="">指定播放</option>
+<optgroup label="天空"><option value="aurora">夜空極光</option></optgroup>
 <optgroup label="水面"><option value="ducks">母鴨帶小鴨</option><option value="paper">漂流紙船</option><option value="skip">跳魚接力</option><option value="otter">水獺玩球</option><option value="boat">小船</option><option value="fishing">木筏垂釣</option><option value="rain">陣雨</option></optgroup>
 <optgroup label="水中"><option value="turtle">海龜滑行</option><option value="ray">魟魚</option><option value="puff">河豚</option><option value="migration">魚群遷徙</option><option value="eel">電鰻</option><option value="jellyfish">水母</option><option value="bubbles">氣泡泉</option></optgroup>
 <optgroup label="清餌動畫"><option value="vortex">漩渦清餌</option><option value="sweeper">清潔魚群</option><option value="flush">水流沖洗</option></optgroup>
@@ -1536,7 +1537,8 @@ option{background:#fff;color:#154052}
   document.getElementById('show').addEventListener('change',e=>{
     const type=e.target.value;e.target.value='';
     if(!type)return;
-    if(type==='stop'){events.length=0;raindrops.length=0;castIn=35000;nextEventTime=24000;return}
+    if(type==='aurora'){startLights(true);return}
+    if(type==='stop'){endLights();events.length=0;raindrops.length=0;castIn=35000;nextEventTime=24000;return}
     if(['vortex','sweeper','flush'].includes(type)){
       if(cleanEvent)return;
       for(let i=0;i<10;i++)dropFood(rand(35,width-35),rand(surfaceY+15,height-55),Math.min(8,Math.max(0,115-foods.length)));
@@ -2935,14 +2937,14 @@ option{background:#fff;color:#154052}
   }
   let theme=6,weather=1,lighting=0,night=0,amber=0,cloud=0,wet=0;
   const waters=[['#72e3cf','#098f92','#063842'],['#77eff9','#0878bf','#02254d'],['#9bdac8','#328790','#072936'],['#356697','#133261','#060e2d'],['#f2d8bc','#58aba3','#164954'],['#584396','#182764','#070d29']];
-  el('theme').addEventListener('change',e=>{theme=+e.target.value;for(const f of fishes)f.dive=null;diveIn=1200;nextCastle=false;
+  el('theme').addEventListener('change',e=>{theme=+e.target.value;endLights(true);for(const f of fishes)f.dive=null;diveIn=1200;nextCastle=false;
     if(theme===6){
       nextEventTime=8500;weather=1;lighting=0;el('weather').value='1';el('lighting').value='0';
       el('btnLight').hidden=false;lightIndex=0;currentLight='bright';el('btnLight').textContent=CONFIG.lightLabels.bright;
       events.length=0;raindrops.length=0;
     }for(const f of fishes)if(f.rest){f.rest=0;f.restDue=rand(250,1350)}});
   el('weather').addEventListener('change',e=>{weather=+e.target.value;if(weather){const i=events.findIndex(e=>e.type==='rain');if(i>=0)events.splice(i,1);raindrops.length=0}});
-  el('lighting').addEventListener('change',e=>{lighting=+e.target.value;el('btnLight').hidden=lighting!==0;if(lighting!==0){lightIndex=0;currentLight='bright';el('btnLight').textContent=CONFIG.lightLabels.bright}});
+  el('lighting').addEventListener('change',e=>{lighting=+e.target.value;if(polar.manual)endLights(true);el('btnLight').hidden=lighting!==0;if(lighting!==0){lightIndex=0;currentLight='bright';el('btnLight').textContent=CONFIG.lightLabels.bright}});
   function atmosphere(time,ms){
     const date=new Date(),h=date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;
     const hour=lighting===2?(time/5000+8)%24:h;
@@ -2952,6 +2954,80 @@ option{background:#fff;color:#154052}
     const w=weather===0?[1,2,3,2,1][Math.floor(time/45000)%5]:weather;
     const k=1-Math.exp(-ms/950);
     night+=(darkness-night)*k;amber+=(warmth-amber)*k;cloud+=((w-1)/2-cloud)*k;wet+=((w===3?1:0)-wet)*k;
+  }
+  // Cache only the narrow strip of sky. The water and raft remain separate layers.
+  const polar={age:0,duration:0,delay:rand(8,16),manual:false,seed:0,stamp:-1};
+  function endLights(first=false){
+    polar.age=polar.duration=0;polar.manual=false;polar.delay=first?rand(8,16):rand(50,105);
+  }
+  function startLights(manual){
+    Object.assign(polar,{age:0,duration:rand(24,36),manual,seed:rand(0,60),stamp:-1});
+  }
+  function advanceLights(dt){
+    const p=polar,eligible=theme===3||theme===5||night>.68;
+    if(!eligible&&!p.manual){
+      if(p.duration||p.wasNight)endLights(true);
+    }else if(p.duration){
+      p.age+=dt;
+      if(p.age>=p.duration)endLights();
+    }else if((p.delay-=dt)<=0)startLights(false);
+    p.wasNight=eligible;
+  }
+  function makeCurtains(){
+    const p=polar,W=Math.min(quality===2?480:1120,Math.ceil(width)),H=78;
+    if(!p.sky||p.sky.width!==W){
+      p.sky=layer(W,H);p.g=p.sky.getContext('2d');p.frame=p.g.createImageData(W,H);
+    }
+    const pixels=p.frame.data,t=p.age,k=p.seed,sin=Math.sin;
+    const palette=theme===5?[[34,254,206],[167,91,255],[75,171,255]]:
+      theme===3?[[85,231,255],[146,130,255],[56,254,197]]:[[59,255,175],[93,179,255],[177,104,242]];
+    pixels.fill(0);
+    for(let j=2;j>=0;j--){
+      const [r,g,b]=palette[j],s=k+j*7.12+t*(j===1?-.136:.112);
+      for(let x=0;x<W;x++){
+        const u=x/W,v=u*10.7+s;
+        const fold=v+1.07*sin(v*.76+s*.45)+.44*sin(v*1.87-s*.6);
+        const base=34-j*8+12*sin(fold)+4.6*sin(2.06*fold+s)+2.2*sin(v*4.15+s);
+        const light=.58+.29*sin(v*1.16+s)+.13*sin(v*3.3);
+        const rays=.81+.08*sin(x*.58+fold*7+t*.73)+.08*sin(x*2.38+s)+.06*sin(x*5.87-t)+.12*sin(v*13+sin(v*8)*2+s);
+        const strength=(j===0?.95:.83)*light;
+        const span=24+12*sin(v*.78+s)+10*rays;
+        for(let y=Math.max(0,Math.floor(base-span));y<base+10;y++){
+          const d=base-y,h=Math.max(0,1-Math.abs(d)/(d<0?10:span));
+          const a=strength*(d<0?h*h*h*.76:h*(.36+.64*h)*rays);
+          const i=(y*W+x)*4,fringe=Math.max(0,1-Math.abs(d)*.36)*a;
+          pixels[i]+=a*r+fringe*48;pixels[i+1]+=a*g+fringe*38;pixels[i+2]+=a*b+fringe*52;pixels[i+3]=255;
+        }
+      }
+    }
+    p.g.putImageData(p.frame,0,0);
+  }
+  function northernLights(ms){
+    advanceLights(ms*.001);
+    const p=polar;if(!p.duration)return;
+    const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+    const fade=ease(p.age/(p.manual?1.8:4.5))*ease((p.duration-p.age)/5);
+    if(fade<.001)return;
+    const stamp=Math.floor(p.age*(quality===2?12:24));
+    if(stamp!==p.stamp||p.w!==width||p.q!==quality||p.theme!==theme){
+      makeCurtains();Object.assign(p,{stamp,w:width,q:quality,theme})
+    }
+    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(width,0);
+    for(let x=width;x>0;x-=4)ctx.lineTo(x,wave(x));ctx.lineTo(0,wave(0));ctx.closePath();ctx.clip();
+    const sky=ctx.createLinearGradient(0,0,0,64);
+    sky.addColorStop(0,'#071335');sky.addColorStop(.65,'#122955');sky.addColorStop(1,'#275973');
+    ctx.globalAlpha=Math.min(1,fade*1.8);ctx.fillStyle=sky;ctx.fillRect(0,0,width,78);
+    ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=fade*(1-cloud*.24);
+    ctx.drawImage(p.sky,0,0,width,78);
+    if(night>.01){ctx.globalAlpha=fade*night*.84;ctx.drawImage(p.sky,0,0,width,78)}
+    for(let i=1;i<width/12;i++){
+      const x=width*((i*.618034+p.seed)%1),y=3+((i*31.17)%48);
+      ctx.globalAlpha=fade*(.53+.28*Math.sin(i*5.42+p.age*1.4));
+      ellipse(ctx,x,y,i%9?.65:1.15,i%9?.65:1.15,'#e6fcff');
+      if(!(i%9)){ctx.fillStyle='#b4e8ff9c';ctx.fillRect(x-.35,y-3,.7,6);ctx.fillRect(x-3,y-.35,6,.7)}
+    }
+    ctx.restore()
   }
   function veil(){
     ctx.save();
@@ -3317,7 +3393,7 @@ option{background:#fff;color:#154052}
     ctx.save();
     storm=events.find(e=>e.type==='paper');
     drawBackground(time);
-    drawSurf();
+    drawSurf();northernLights(elapsed);
 
     if(theme!==6&&theme!==1&&theme!==5)drawPlants(time, 'back');
 
