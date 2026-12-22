@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.17</title>
+<title>立體悠閒教室水族箱 v19.18</title>
 <style>
   * {
     margin: 0;
@@ -2766,7 +2766,7 @@ option{background:#fff;color:#154052}
     else { skyGrad.addColorStop(0, '#6a9ab0'); skyGrad.addColorStop(1, '#a0c4d4'); }
     ctx.fillStyle = theme===3||theme===5?'#13264a':skyGrad; ctx.fillRect(0, 0, width, surfaceY + 8);
 
-    if(theme===6){buildScene();ctx.drawImage(reef,0,0);ctx.save();ctx.globalAlpha=.45*(1-night*.85-cloud*.6);sunlight(time*.56);ctx.restore();return}
+    if(theme===6){buildScene();ctx.drawImage(reef,0,0);ctx.save();ctx.globalAlpha=.45*(1-cloud*.6);sunlight(time*.56);ctx.restore();return}
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       const scale = Math.max(width / bgImg.width, (height - surfaceY) / bgImg.height);
       const nw = bgImg.width * scale; const nh = bgImg.height * scale;
@@ -2777,7 +2777,7 @@ option{background:#fff;color:#154052}
       ctx.fillStyle = waterGrad; ctx.fillRect(0, surfaceY, width, height - surfaceY);
     }
 
-    buildScene();ctx.drawImage(reef,0,0);ctx.save();ctx.globalAlpha=(theme===3||theme===5?.28:1)*(1-night*.8-cloud*.48);sunlight(time);ctx.restore();
+    buildScene();ctx.drawImage(reef,0,0);ctx.save();ctx.globalAlpha=(theme===3||theme===5?.28:1)*(1-cloud*.48);sunlight(time);ctx.restore();
   }
 
   function drawSand() {
@@ -3003,7 +3003,7 @@ option{background:#fff;color:#154052}
     p.g.putImageData(p.frame,0,0);
   }
   function northernLights(ms){
-    advanceLights(ms*.001);
+
     const p=polar;if(!p.duration)return;
     const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
     const fade=ease(p.age/(p.manual?1.8:4.5))*ease((p.duration-p.age)/5);
@@ -3012,15 +3012,14 @@ option{background:#fff;color:#154052}
     if(stamp!==p.stamp||p.w!==width||p.q!==quality||p.theme!==theme){
       makeCurtains();Object.assign(p,{stamp,w:width,q:quality,theme})
     }
-    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(width,0);
-    for(let x=width;x>0;x-=4)ctx.lineTo(x,wave(x));ctx.lineTo(0,wave(0));ctx.closePath();ctx.clip();
+    ctx.save();
     const sky=ctx.createLinearGradient(0,0,0,64);
     sky.addColorStop(0,'#071335');sky.addColorStop(.65,'#122955');sky.addColorStop(1,'#275973');
     ctx.globalAlpha=Math.min(1,fade*1.8);ctx.fillStyle=sky;ctx.fillRect(0,0,width,78);
     ctx.globalCompositeOperation='screen';
     ctx.globalAlpha=fade*(1-cloud*.24);
     ctx.drawImage(p.sky,0,0,width,78);
-    if(night>.01){ctx.globalAlpha=fade*night*.84;ctx.drawImage(p.sky,0,0,width,78)}
+
     for(let i=1;i<width/12;i++){
       const x=width*((i*.618034+p.seed)%1),y=3+((i*31.17)%48);
       ctx.globalAlpha=fade*(.53+.28*Math.sin(i*5.42+p.age*1.4));
@@ -3029,12 +3028,25 @@ option{background:#fff;color:#154052}
     }
     ctx.restore()
   }
-  function veil(){
-    ctx.save();
-    for(const [color,a] of [['#ef862d',amber*.24],['#071545',night*.53],['#253d55',cloud*.23]]){
-      if(a<.002)continue;ctx.globalAlpha=a;ctx.fillStyle=color;ctx.fillRect(0,0,width,height)
+  // Atmospheric colour stops at the moving waterline, behind the raft.
+  function skyLight(ms){
+    advanceLights(ms*.001);
+    if(night<.002&&amber<.002&&cloud<.002&&!polar.duration)return;
+    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,wave(0));
+    for(let x=5;x<width;x+=5)ctx.lineTo(x,wave(x));
+    ctx.lineTo(width,wave(width));ctx.lineTo(width,0);ctx.closePath();ctx.clip();
+    if(amber>.002){
+      ctx.globalAlpha=amber*.24;ctx.fillStyle='#ef862d';ctx.fillRect(0,0,width,80);
     }
-    ctx.restore();
+    if(night>.002){
+      const sky=ctx.createLinearGradient(0,0,0,72);
+      sky.addColorStop(0,'#07112f');sky.addColorStop(.63,'#142e58');sky.addColorStop(1,'#336082');
+      ctx.globalAlpha=night;ctx.fillStyle=sky;ctx.fillRect(0,0,width,80);
+    }
+    if(cloud>.002){
+      ctx.globalAlpha=cloud*.23;ctx.fillStyle='#253d55';ctx.fillRect(0,0,width,80);
+    }
+    ctx.globalAlpha=1;northernLights(ms);ctx.restore();
   }
   function ellipse(g,x,y,a,b,c,r=0){
     g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,Math.PI*2);g.fill()
@@ -3388,16 +3400,16 @@ option{background:#fff;color:#154052}
       }
     }
 
-    atmosphere(time,elapsed);
+    clock=time*.001;atmosphere(time,elapsed);
     ctx.clearRect(0, 0, width, height);
     ctx.save();
     storm=events.find(e=>e.type==='paper');
     drawBackground(time);
-    drawSurf();northernLights(elapsed);
+    drawSurf();skyLight(elapsed);
 
     if(theme!==6&&theme!==1&&theme!==5)drawPlants(time, 'back');
 
-    clock=time*.001;repeatFeed(time);
+    repeatFeed(time);
     launchDive(elapsed);
     hook=events.find(e=>e.type==='fishing');
     fishDebt+=gameActive?simulationMs:elapsed;
@@ -3508,7 +3520,7 @@ option{background:#fff;color:#154052}
       ctx.beginPath(); ctx.ellipse(r.x,r.y,r.r,r.r*(r.y===surfaceY?.13:1),0,0,Math.PI*2); ctx.stroke();
     }
 
-    drawSurfaceLine(time);updateAndDrawEvent(elapsed);if(trip?.fish)trip.fish.draw();drawRaft(elapsed);motes(time);veil();magnify();ctx.restore();
+    drawSurfaceLine(time);updateAndDrawEvent(elapsed);if(trip?.fish)trip.fish.draw();drawRaft(elapsed);motes(time);magnify();ctx.restore();
     requestAnimationFrame(animate);
   }
 
