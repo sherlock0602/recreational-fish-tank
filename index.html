@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.18</title>
+<title>立體悠閒教室水族箱 v19.21</title>
 <style>
   * {
     margin: 0;
@@ -231,10 +231,24 @@ option{background:#fff;color:#154052}
 #rodTotal{display:block;font-size:42px;margin:12px 0;color:#09756f}
 #rodList{margin:10px 0 24px;line-height:1.7;font-size:14px}
 @media(max-width:610px){#rodHUD{flex-direction:column;gap:6px;padding:7px 10px;text-align:center}.rodInfo{font-size:14px;min-width:0}.rodKeys button{padding:7px 10px}}
+
+#fullView{position:fixed;z-index:45;top:max(7px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;gap:6px;height:42px;min-width:44px;padding:0 13px;border-radius:23px;background:#edffffad;color:#085364;border:1px solid #ffffffb8;box-shadow:0 2px 8px #00405c18;font:600 14px system-ui;cursor:pointer;touch-action:manipulation}
+#fullView:is(:hover,:focus-visible){background:#f5ffffed}
+#fullView:active{background:#bdf6f3}
+#fullView[aria-pressed="true"] .expand,#fullView[aria-pressed="false"] .shrink{display:none}
+#fsHint{position:fixed;top:55px;right:10px;max-width:85vw;z-index:46;background:#08475bef;color:white;font:14px system-ui;padding:9px 13px;border-radius:14px;pointer-events:none}
+#fullView{width:44px;height:44px;padding:0;border-radius:50%}
+@media(max-width:660px){#scoreBoard{top:56px}}
 </style>
 </head>
 <body>
 
+<button type="button" id="fullView" aria-label="全螢幕" title="全螢幕" aria-pressed="false">
+<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path class="expand" d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/>
+<path class="shrink" d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/>
+</svg></button>
+<div id="fsHint" role="status" hidden></div>
 <canvas id="tank"></canvas><section id="rodHUD" hidden>
   <div class="rodInfo"><small id="rodStats"></small><strong id="rodText" aria-live="polite"></strong></div>
   <div class="rodKeys"><button id="rodPause">暫停</button><button id="rodRestart">重開一局</button><button id="rodExit">結束</button></div>
@@ -284,7 +298,7 @@ option{background:#fff;color:#154052}
 <select id="show" class="btn" aria-label="指定播放事件">
 <option value="">指定播放</option>
 <optgroup label="天空"><option value="aurora">夜空極光</option></optgroup>
-<optgroup label="水面"><option value="ducks">母鴨帶小鴨</option><option value="paper">漂流紙船</option><option value="skip">跳魚接力</option><option value="otter">水獺玩球</option><option value="boat">小船</option><option value="fishing">木筏垂釣</option><option value="rain">陣雨</option></optgroup>
+<optgroup label="水面"><option value="ducks">母鴨帶小鴨</option><option value="paper">漂流紙船</option><option value="skip">跳魚接力</option><option value="otter">水獺玩球</option><option value="boat">小船</option><option value="fishing">木筏垂釣</option><option value="littleCatch">小魚上鉤</option><option value="bigSnap">大魚斷線</option><option value="rain">陣雨</option></optgroup>
 <optgroup label="水中"><option value="turtle">海龜滑行</option><option value="ray">魟魚</option><option value="puff">河豚</option><option value="migration">魚群遷徙</option><option value="eel">電鰻</option><option value="jellyfish">水母</option><option value="bubbles">氣泡泉</option></optgroup>
 <optgroup label="清餌動畫"><option value="vortex">漩渦清餌</option><option value="sweeper">清潔魚群</option><option value="flush">水流沖洗</option></optgroup>
 <option value="stop">停止小事件</option></select>
@@ -316,7 +330,7 @@ option{background:#fff;color:#154052}
       nap: '光線：午睡柔光'
     },
     gameDuration: 60,
-    maxFoodBeforeClean: 450
+    maxFoodBeforeClean: 900
   };
 
   let lightIndex = 0;
@@ -352,6 +366,29 @@ option{background:#fff;color:#154052}
     initDecor();
   }
   window.addEventListener('resize', resize);
+  const fullView=document.getElementById('fullView'),fsHint=document.getElementById('fsHint');
+  const inFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  let hintTimer;
+  function syncFull(){
+    const active=inFull(),label=active?'退出全螢幕':'全螢幕';
+    fullView.title=label;fullView.setAttribute('aria-label',label);
+    fullView.setAttribute('aria-pressed',String(active));
+
+    fsHint.hidden=true;
+  }
+  function fullFailed(){
+    fsHint.textContent='無法切換全螢幕，請使用瀏覽器選單或電腦的 F11 鍵。';
+    fsHint.hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>fsHint.hidden=true,4000)
+  }
+  for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,syncFull);
+  for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,fullFailed);
+  fullView.addEventListener('click',async()=>{
+    const exit=inFull(),target=exit?document:document.documentElement;
+    const toggle=exit?(document.exitFullscreen||document.webkitExitFullscreen):(target.requestFullscreen||target.webkitRequestFullscreen);
+    if(!toggle)return fullFailed();
+    try{await toggle.call(target);syncFull()}catch{fullFailed()}
+  });
+  syncFull();
 
   const rand = (min, max) => Math.random() * (max - min) + min;
   const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
@@ -455,6 +492,7 @@ option{background:#fff;color:#154052}
     a.goal=x;if(b)b.goal=y;
   }
   function startGame() {
+    const cast=events.findIndex(e=>e.type==='fishing');if(cast>=0)events.splice(cast,1);
     for(const f of fishes)f.dive=null;
     feeders.clear();
     el("controls").hidden=true;el("fold").textContent="展開工具";
@@ -1408,6 +1446,95 @@ option{background:#fff;color:#154052}
     ctx.strokeStyle='#ffffffce';ctx.lineWidth=.85;ctx.beginPath();ctx.roundRect(-61,-56,156,92,5);ctx.stroke();
     ctx.restore();
   }
+  // A visiting fish belongs to this cast only. It never enters the tank roster.
+  function castVisitor(e,kind){
+    const pool=fishes.filter(f=>f.large===(kind==='big')&&(f.large||f.baseSize<=20));
+    const type=pool.length?pool[Math.floor(Math.random()*pool.length)].type:kind==='big'?'whale':'gold';
+    e.guest=new Fish(type);
+    Object.assign(e.guest,{x:0,y:0,z:.9,yaw:-1,vx:-1,vy:0});
+    e.state='strike';e.timer=0;
+  }
+  function castMotion(e){
+    const t=e.timer,large=e.guest.large;
+    const ramp=(a,b)=>smoothCast(clamp((t-a)/(b-a),0,1));
+    const bite=ramp(1.8,2.25),lift=ramp(2.45,4.08);
+    const snap=large?Math.max(0,t-4.32):0;
+    const drop=large?0:clamp((t-5.46)/.73,0,1);
+    const force=large?bite*(.56+.44*lift)*(1-ramp(4.32,4.55)):0;
+    const recoil=snap?Math.sin(snap*15)*Math.exp(-snap*3.6):0;
+    const raise=large?ramp(4.3,4.62)*(1-ramp(5.1,6.05)):lift*(1-ramp(5.42,6.45));
+    return {t,large,ramp,bite,lift,snap,drop,force,recoil,raise}
+  }
+  function visitorRig(e,tx,ty,detail){
+    const {t,large,ramp,bite,lift,snap,drop,force,raise}=castMotion(e);
+    const f=e.guest,sea=detail?0:wave(tx),q=detail?1:Math.min(1,width/390);
+    const reach=detail?28:e.targetDepth,arrive=ramp(0,1.86);
+    const driftX=Math.sin(t*6)*3;
+    const tug=large?bite*(detail?-26:Math.min(92,width*.13))*(1-.16*lift):0;
+    const anchorX=tx+driftX+tug;
+    let hx=anchorX,hy=sea+reach*(1-lift)+(large?(detail?15:Math.min(90,height*.17)):-28*q)*lift;
+    hy+=bite*(1-lift)*6*Math.sin(t*10);
+    if(large)hy+=force*5*Math.sin(t*12);
+    else hy+=lift*1.4*Math.sin(t*7);
+    let fx=hx+(detail?38:width*.26)*(1-arrive),fy=hy+(detail?38:height+130)*(1-arrive);
+    const sz=large?(detail?14:Math.min(f.radius(),height*.115,width*.115)):(detail?7:Math.min(12,f.radius()*.79)*q);
+    let tilt=.54*(1-arrive)+.12*Math.sin(t*8)*bite;
+    if(!large){
+      tilt+=lift*(1-drop)*(.82+.23*Math.sin(t*12));
+      fx+=drop*14;fy+=drop*drop*(detail?48:63);
+      if(t>6.19){
+        const u=clamp((t-6.19)/2,0,1);
+        fx-=u*u*(detail?150:width+180);fy+=Math.sin(u*Math.PI)*Math.min(92,height*.25);tilt=-.44*(1-u)
+      }
+    }else if(snap){
+      const u=clamp(snap/2.15,0,1);
+      fx=e[detail?"closeX":"tankX"]??hx;fx-=u*(.26+.74*u)*(detail?180:width+240);
+      fy+=u*(detail?23:height*.31);tilt=-.32+.12*Math.sin(13*t);
+    }
+    if(large&&!snap)e[detail?"closeX":"tankX"]=fx;
+    ctx.save();
+    const line=(color,w,x,y,cx,cy,x2,y2)=>curve(color,w,x,y,cx,cy,x2,y2);
+    const bead=(x,y,r,c)=>ellipse(ctx,x,y,r,r,c);
+    function splash(x,time){
+      if(time<0||time>.72)return;
+      ctx.save();ctx.globalAlpha=1-time/.72;
+      for(let i=0;i<12;i++){
+        const vx=(i%2?1:-1)*(12+i*5),vy=54+(i*17)%47;
+        bead(x+vx*time,sea-vy*time+154*time*time,.8+i%3*.43,'#eaffff')
+      }
+      ctx.strokeStyle='#f2ffff';ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(x,sea,6+time*38,1+time*6,0,0,7);ctx.stroke();ctx.restore()
+    }
+    if(snap){
+      const u=clamp(snap/.64,0,1),bx=tx+(detail?-14:42),by=sea+(detail?7:29);
+      ctx.save();ctx.globalAlpha=1-ramp(5,5.94);
+      line('#236174',detail?.45:1.45,tx,ty,tx+20*Math.sin(11*snap),ty+12,bx+(tx-bx)*u,by+(ty+8-by)*u);
+      if(u<1){
+        line('#ffffff',detail?.55:1.8,bx+u*9,by+u*(detail?7:26),bx-5,by+(detail?9:30),fx,fy);
+        for(let i=0;i<9;i++){
+          const a=i*2*Math.PI/9,r=3+u*(detail?10:29);
+          line(i%2?'#fff8ad':'#ff9f39',detail?.8:2.5,bx+r*Math.cos(a),by+r*Math.sin(a),bx+r*1.2*Math.cos(a),by+r*1.2*Math.sin(a),bx+r*1.6*Math.cos(a),by+r*1.6*Math.sin(a))
+        }
+      }
+      ctx.restore();splash(tx,snap)
+    }else{
+      const floatY=sea-1+bite*5+Math.sin(t*12)*bite*2;
+      const endY=drop?hy+(ty-hy+5)*drop:hy;
+      const bob=Math.min(floatY,endY-4);const bobX=large?tx+(hx-tx)*clamp((bob-ty)/Math.max(1,hy-ty),0,1):hx;
+      ctx.save();ctx.globalAlpha=1-ramp(5.55,6.25);
+      line('#255476',detail?.4:1.3,tx,ty,(tx+bobX)/2,(ty+bob)/2,bobX,bob);
+      line('#fffef3',detail?.44:1.6,bobX,bob,(bobX+hx)*.5,(bob+endY)/2,hx,endY);
+      if(bob>ty+4){
+        bead(bobX,bob,detail?1.6:4,'#fffcef');bead(bobX,bob-(detail?1.3:3),detail?1.5:3.8,'#ec5143')
+      }
+      if(t<1.86)bead(hx,hy,detail?1.4:3,'#ffb141');
+      ctx.restore();
+      if(!large){splash(hx,t-3.72);splash(hx+10,t-5.97)}
+      else splash(tx,t-3.48)
+    }
+    f.tailPhase=t*(t>1.85?16:6);f.breath=t*5;
+    ctx.translate(fx,fy);ctx.rotate(tilt);ctx.translate(sz*(large?1.03:.846),-sz*.04);
+    const scale=sz/f.radius();ctx.scale(scale,scale);f.draw();ctx.restore()
+  }
   function drawRaft(dt,detail=false){
     drift+=dt*.001;
     const t=drift,x=detail?0:width*(.42+.19*Math.sin(t*.048)) + 4*Math.sin(t*.45),
@@ -1415,7 +1542,8 @@ option{background:#fff;color:#154052}
       a=detail?.028*Math.cos(t*1.6):Math.atan2(wave(x+40)-wave(x-40),80)*.58;
     const e=events.find(o=>o.type==='fishing');
     const bend=trip?.fish?(trip.stage==='cast'?Math.min(1,trip.age/.45):trip.stage==='reel'?Math.max(0,1-trip.age*2):1):e?Math.min(1,e.age*2,e.state==='up'?e.currentDepth/52:1):0;
-    const tipX=61+27*bend,tipY=-40+18*bend+1.2*Math.sin(t*3);
+    const {force=0,recoil=0,raise=0}=e?.guest?castMotion(e):{};
+    const tipX=61+27*bend-13*raise-9*force-5*recoil,tipY=-40+18*bend+1.2*Math.sin(t*3)-21*raise+16*force-8*recoil;
     const dot=(...p)=>ellipse(ctx,...p),shape=(c,...p)=>poly(ctx,c,...p);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);
     dot(0,4,60,4,'#187e8c36');
@@ -1439,11 +1567,11 @@ option{background:#fff;color:#154052}
     }
     curve('#fffefdcc',1.45,-59,3,-51,2,-38,4);curve('#fffefdcc',1,28,4,47,2,55,3);
     // Sprout's seat and rod grip in source pixels.
-    const lean=.018*Math.sin(t*1.75)+bend*.045;
+    const lean=.018*Math.sin(t*1.75)+bend*.045+force*.12-raise*.075-recoil*.14;
     const k=.0398,gripX=15+k*(268*Math.cos(lean)+235*Math.sin(lean)),
           gripY=-2+k*(268*Math.sin(lean)-235*Math.cos(lean));
-    curve('#764624',1.55,gripX,gripY,tipX-20,tipY-8,tipX,tipY);
-    curve('#ffc981',.56,gripX,gripY-.4,tipX-20,tipY-8.4,tipX,tipY);
+    curve('#764624',1.55,gripX,gripY,tipX-20+21*force,tipY-8-29*force,tipX,tipY);
+    curve('#ffc981',.56,gripX,gripY-.4,tipX-20+21*force,tipY-8.4-29*force,tipX,tipY);
     if(portrait.naturalWidth){
       ctx.save();ctx.translate(15,-2);ctx.rotate(lean);ctx.scale(k,k);
       ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -1461,6 +1589,7 @@ option{background:#fff;color:#154052}
     if(!e&&!trip)return;
     const tx=x+s*(tipX*Math.cos(a)-tipY*Math.sin(a)),ty=y+s*(tipY*Math.cos(a)+tipX*Math.sin(a));
     if(trip){drawRig(tx,ty);return}
+    if(e.guest){visitorRig(e,tx,ty,detail);return}
     if(detail){
       const v=Math.sin(t*3),u=tx+Math.sin(t*1.5)*2;
       curve('#375965a0',.36,tx,ty,tx+2,ty/2,u,v);
@@ -1537,6 +1666,10 @@ option{background:#fff;color:#154052}
   document.getElementById('show').addEventListener('change',e=>{
     const type=e.target.value;e.target.value='';
     if(!type)return;
+    if(type==='littleCatch'||type==='bigSnap'){
+      triggerRandomEvent('fishing');
+      const e=events.find(o=>o.type==='fishing');e.forced=type==='bigSnap'?'big':'small';e.targetDepth=Math.min(118,height*.28);return
+    }
     if(type==='aurora'){startLights(true);return}
     if(type==='stop'){endLights();events.length=0;raindrops.length=0;castIn=35000;nextEventTime=24000;return}
     if(['vortex','sweeper','flush'].includes(type)){
@@ -1592,7 +1725,14 @@ option{background:#fff;color:#154052}
         if(e.currentDepth>=e.targetDepth)e.state='wait';
       }else if(e.state==='wait'){
         e.currentDepth=e.targetDepth;e.timer+=e.dt;
-        if(e.timer>=9)e.state='up';
+        if(e.timer>=(e.forced?.65:3.5)){
+          const roll=Math.random();
+          const kind=e.forced||(roll<.46?'small':roll<.51&&fishes.some(f=>f.large)?'big':'empty');
+          if(kind==='empty')e.state='up';else castVisitor(e,kind)
+        }
+      }else if(e.state==='strike'){
+        e.timer+=e.dt;
+        if(e.timer>(e.guest.large?6.6:8.25))e.done=true;
       }else if((e.currentDepth-=74*e.dt)<=0)e.done=true;
     } else if (activeEvent.type === 'bubbles') {
       const e = activeEvent;
