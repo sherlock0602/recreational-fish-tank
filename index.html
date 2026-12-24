@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.25</title>
+<title>立體悠閒教室水族箱 v19.26</title>
 <style>
   * {
     margin: 0;
@@ -312,8 +312,8 @@ option{background:#fff;color:#154052}
 <select class="btn" id="theme" aria-label="場景"><option value="6" selected>午休清泉</option><option value="0">熱帶雨林</option><option value="1">珊瑚秘境</option><option value="2">沉沒古城</option><option value="3">月光水族箱</option><option value="4">日式錦鯉池</option><option value="5">奇幻深海</option></select>
 <select class="btn" id="lighting" aria-label="光線與日夜">
 <optgroup label="手動光線"><option value="0">明亮晴空</option><option value="warm">溫暖午後</option><option value="nap">午睡柔光</option><option value="3">夜晚</option></optgroup>
-<optgroup label="自動光線"><option value="1">裝置時間</option><option value="2">日夜快轉</option></optgroup></select>
-<select class="btn" id="weather" aria-label="天氣"><option value="0">天氣輪替</option><option value="1" selected>晴天</option><option value="2">多雲</option><option value="3">下雨</option></select>
+<optgroup label="自動光線"><option value="1">裝置時間</option><option value="2" selected>日夜快轉</option></optgroup></select>
+<select class="btn" id="weather" aria-label="天氣"><option value="0" selected>天氣輪替</option><option value="1">晴天</option><option value="2">多雲</option><option value="3">下雨</option></select>
   <select id="giants" class="btn" aria-label="大型魚"><option value="both">大型魚：兩條</option><option value="arowana">只加金龍魚</option><option value="whale">只加鯨鯊</option><option value="none">關閉大型魚</option></select>
   <button class="btn" id="school">教室省電：關</button>
   <output id="meter" style="text-align:center;color:#073f50;background:#ffffffa8;border-radius:14px;font:13px/24px sans-serif">效能偵測中</output>
@@ -1658,7 +1658,9 @@ option{background:#fff;color:#154052}
     const available=['bottle','boat','bubbles','jellyfish','turtle','eel','ray','puff','migration',...surfaceKinds];
     if(weather===0||weather===3)available.push('rain');
     const pool=available.filter(k=>!events.some(e=>e.type===k));
-    const type=choice||pool[Math.floor(Math.random()*pool.length)];
+    const bonus = pool.includes('bottle') ? 0.25 : 0;
+    const draw = choice ? 0 : Math.random() * (pool.length + bonus);
+    const type = choice || (draw < pool.length ? pool[Math.floor(draw)] : 'bottle');
     const previous=events.findIndex(e=>e.type===type);
     if(previous!==-1)events.splice(previous,1);
     if(events.length>=5)events.shift();
@@ -3440,11 +3442,11 @@ option{background:#fff;color:#154052}
     }
     ctx.restore()
   }
-  let theme=6,weather=1,lighting=0,night=0,amber=0,cloud=0,wet=0;
+  let theme=6,weather=0,lighting=2,night=0,amber=0,cloud=0,wet=0;
   const waters=[['#72e3cf','#098f92','#063842'],['#77eff9','#0878bf','#02254d'],['#9bdac8','#328790','#072936'],['#356697','#133261','#060e2d'],['#f2d8bc','#58aba3','#164954'],['#584396','#182764','#070d29']];
   el('theme').addEventListener('change',e=>{theme=+e.target.value;endLights(true);for(const f of fishes)f.dive=null;diveIn=1200;nextCastle=false;
     if(theme===6){
-      nextEventTime=8500;weather=1;lighting=0;el('weather').value='1';el('lighting').value='0';
+      nextEventTime=8500;weather=0;lighting=2;el('weather').value='0';el('lighting').value='2';
       currentLight='bright';
       events.length=0;raindrops.length=0;
     }for(const f of fishes)if(f.rest){f.rest=0;f.restDue=rand(250,1350)}});
