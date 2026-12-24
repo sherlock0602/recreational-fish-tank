@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.21</title>
+<title>立體悠閒教室水族箱 v19.25</title>
 <style>
   * {
     margin: 0;
@@ -240,8 +240,35 @@ option{background:#fff;color:#154052}
 #fullView{width:44px;height:44px;padding:0;border-radius:50%}
 @media(max-width:660px){#scoreBoard{top:56px}}
 </style>
+<style>
+#letter{position:fixed;inset:0;margin:auto;padding:0;width:min(390px,90vw);max-height:92dvh;overflow:auto;border:0;border-radius:9px;color:#274e52;background:linear-gradient(105deg,#fff5d7,#fffdf0 46%,#fff4d8);box-shadow:0 18px 65px #07364c4d, inset 0 0 28px #c3994828;text-align:center;font-family:system-ui,sans-serif}
+#letter::backdrop{background:#042f443b}
+#letter[open]{animation:unfold .56s cubic-bezier(.2,.8,.2,1) both}
+@keyframes unfold{from{transform:translate(var(--dx),var(--dy)) rotate(-14deg) scale(.09);opacity:.1}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#letter[open]{animation:none}}
+#letter form{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+#letter form button{padding:10px 15px}
+#letter article{border:1px solid #c399486b;outline:1px solid #c3994838;outline-offset:4px;margin:13px;padding:24px 20px 19px}
+#letter h2{font-size:16px;letter-spacing:.22em;color:#336f70;margin:4px 0 6px}
+#dayStamp{font:13px system-ui;letter-spacing:.1em;color:#76644a}
+#luck{display:grid;place-items:center;width:78px;height:78px;background:#bf513d;color:#fff8e5;box-shadow:inset 0 0 0 4px #bf513d,inset 0 0 0 5px #fee6b3;border-radius:50%;font:bold 24px serif;transform:rotate(-7deg);margin:18px auto 14px}
+#saying{font:600 20px/1.85 "Noto Serif TC","Microsoft JhengHei",serif;margin:0 auto 13px;max-width:15em;text-wrap:pretty}
+#letter svg{display:block;margin:8px auto 18px}
+#letter button{font:600 15px system-ui;border:none;border-radius:30px;background:#176668;color:white;cursor:pointer;padding:10px 26px;touch-action:manipulation}
+</style>
 </head>
 <body>
+<dialog id="letter" aria-labelledby="letterTitle" aria-describedby="saying">
+<article>
+<h2 id="letterTitle">漂流瓶 · 今日運勢</h2>
+<time id="dayStamp"></time><div aria-live="polite"><strong id="luck"></strong><p id="saying"></p></div>
+<svg aria-hidden="true" width="146" height="32" viewBox="0 0 146 32" fill="none" stroke="#479994" stroke-width="1.5" stroke-linecap="round">
+<path d="M2 22q10 -6 20 0t20 0 20 0 20 0 20 0 20 0 20 0M21 28q8 -4 16 0t16 0m44 0q8 -4 16 0t16 0"/>
+<path d="M56 14L73 19 90 14 83 23 65 23Z" fill="#5ea5a3"/><path d="M73 2L60 15 73 18 85 15Z" fill="#fba263" stroke="#db944e"/><path d="M73 3V17" stroke="#fff7e5"/>
+</svg>
+<form method="dialog"><button autofocus>收下好運</button></form>
+</article></dialog>
+
 
 <button type="button" id="fullView" aria-label="全螢幕" title="全螢幕" aria-pressed="false">
 <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -283,33 +310,30 @@ option{background:#fff;color:#154052}
 <button class="btn" id="fold">展開工具</button>
 <div class="hud" id="controls" hidden>
 <select class="btn" id="theme" aria-label="場景"><option value="6" selected>午休清泉</option><option value="0">熱帶雨林</option><option value="1">珊瑚秘境</option><option value="2">沉沒古城</option><option value="3">月光水族箱</option><option value="4">日式錦鯉池</option><option value="5">奇幻深海</option></select>
-<select class="btn" id="lighting" aria-label="日夜"><option value="0">手動光線</option><option value="1">裝置時間</option><option value="2">日夜快轉</option><option value="3">夜晚</option></select>
+<select class="btn" id="lighting" aria-label="光線與日夜">
+<optgroup label="手動光線"><option value="0">明亮晴空</option><option value="warm">溫暖午後</option><option value="nap">午睡柔光</option><option value="3">夜晚</option></optgroup>
+<optgroup label="自動光線"><option value="1">裝置時間</option><option value="2">日夜快轉</option></optgroup></select>
 <select class="btn" id="weather" aria-label="天氣"><option value="0">天氣輪替</option><option value="1" selected>晴天</option><option value="2">多雲</option><option value="3">下雨</option></select>
   <select id="giants" class="btn" aria-label="大型魚"><option value="both">大型魚：兩條</option><option value="arowana">只加金龍魚</option><option value="whale">只加鯨鯊</option><option value="none">關閉大型魚</option></select>
-  <select class="btn" id="pace" aria-label="對手追泡速度"><option value="1">魚速：原速</option><option value="1.6" selected>魚速：加速</option><option value="2.2">魚速：挑戰</option></select>
   <button class="btn" id="school">教室省電：關</button>
   <output id="meter" style="text-align:center;color:#073f50;background:#ffffffa8;border-radius:14px;font:13px/24px sans-serif">效能偵測中</output>
   <button class="btn" id="quality">畫質：標準</button>
-  <button class="btn" id="btnGame">小遊戲：搶泡泡</button>
-  <button class="btn" id="rodStart">小豆芽釣魚</button>
-  <button class="btn" id="btnFeed">輕撒飼料</button>
+  <select class="btn" id="miniGames" aria-label="小遊戲"><option value="">小遊戲</option><option value="bubble">搶泡泡</option><option value="fishing">小豆芽釣魚</option></select>
   <button class="btn" id="sprout">小豆芽特寫</button>
-  <button class="btn" id="btnEvent">隨機事件</button>
-<select id="show" class="btn" aria-label="指定播放事件">
-<option value="">指定播放</option>
+<select id="show" class="btn" aria-label="事件總攬">
+<option value="">事件總攬</option>
 <optgroup label="天空"><option value="aurora">夜空極光</option></optgroup>
-<optgroup label="水面"><option value="ducks">母鴨帶小鴨</option><option value="paper">漂流紙船</option><option value="skip">跳魚接力</option><option value="otter">水獺玩球</option><option value="boat">小船</option><option value="fishing">木筏垂釣</option><option value="littleCatch">小魚上鉤</option><option value="bigSnap">大魚斷線</option><option value="rain">陣雨</option></optgroup>
+<optgroup label="水面"><option value="bottle">漂流瓶・今日運勢</option><option value="ducks">母鴨帶小鴨</option><option value="paper">漂流紙船</option><option value="skip">跳魚接力</option><option value="otter">水獺玩球</option><option value="boat">小船</option><option value="fishing">木筏垂釣</option><option value="littleCatch">小魚上鉤</option><option value="bigSnap">大魚斷線</option><option value="rain">陣雨</option></optgroup>
 <optgroup label="水中"><option value="turtle">海龜滑行</option><option value="ray">魟魚</option><option value="puff">河豚</option><option value="migration">魚群遷徙</option><option value="eel">電鰻</option><option value="jellyfish">水母</option><option value="bubbles">氣泡泉</option></optgroup>
 <optgroup label="清餌動畫"><option value="vortex">漩渦清餌</option><option value="sweeper">清潔魚群</option><option value="flush">水流沖洗</option></optgroup>
 <option value="stop">停止小事件</option></select>
-  <button class="btn" id="btnLight">光線：明亮晴空</button>
 </div>
 
 <script>
 (() => {
   const canvas = document.getElementById('tank');
   const ctx = canvas.getContext('2d');
-  const btnGame = document.getElementById('btnGame');
+  const miniGames=document.getElementById('miniGames');
   const scoreBoard = document.getElementById('scoreBoard');
   const playerScoreEl = document.getElementById('playerScoreEl');
   const fishScoreEl = document.getElementById('fishScoreEl');
@@ -323,18 +347,11 @@ option{background:#fff;color:#154052}
 
   const CONFIG = {
     backgroundImage: '',
-    lightModes: ['bright', 'warm', 'nap'],
-    lightLabels: {
-      bright: '光線：明亮晴空',
-      warm: '光線：溫暖午後',
-      nap: '光線：午睡柔光'
-    },
     gameDuration: 60,
     maxFoodBeforeClean: 900
   };
 
-  let lightIndex = 0;
-  let currentLight = CONFIG.lightModes[lightIndex];
+  let currentLight='bright';
   let bgImg = null;
   if (CONFIG.backgroundImage) {
     bgImg = new Image();
@@ -496,8 +513,7 @@ option{background:#fff;color:#154052}
     for(const f of fishes)f.dive=null;
     feeders.clear();
     el("controls").hidden=true;el("fold").textContent="展開工具";
-    school.disabled=true;gameActive = true;fishDebt=0;frames=0;sampleTime=performance.now();el('fps').textContent='';
-    btnGame.textContent='結束遊戲';
+    miniGames.disabled=true;school.disabled=true;gameActive = true;fishDebt=0;frames=0;sampleTime=performance.now();el('fps').textContent='';
     gameTimeLeft = CONFIG.gameDuration;
     lastGameTick = performance.now();
     playerScore = 0;
@@ -505,7 +521,6 @@ option{background:#fff;color:#154052}
     gameBubbles.length = 0;
     lightningTrails.length = 0;
     resultOverlay.classList.remove('show');
-    btnGame.classList.add('active');
     scoreBoard.classList.add('show');
     updateScoreText();
     updateTimerText();
@@ -517,11 +532,10 @@ option{background:#fff;color:#154052}
 
   function stopGame(showResult = false) {
     if(paused)pauseGame();
-    school.disabled=false;gameActive = false;btnGame.textContent='小遊戲：搶泡泡';
+    school.disabled=false;gameActive = false;miniGames.disabled=false;
     gameBubbles.length = 0;
     rivalFishes = [];
     lightningTrails.length = 0;
-    btnGame.classList.remove('active');
     scoreBoard.classList.remove('show');
     if (showResult) {
       if (playerScore > fishScore) resultTitle.textContent = '🎉 你贏了！';
@@ -532,12 +546,12 @@ option{background:#fff;color:#154052}
     }
   }
 
-  btnGame.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (gameActive) stopGame(false);
-    else startGame();
+  miniGames.addEventListener('change',e=>{
+    const which=e.target.value;e.target.value='';
+    if(gameActive||trip)return;
+    if(which==='bubble')startGame();
+    if(which==='fishing')newTrip()
   });
-
   document.getElementById('btnPlayAgain').addEventListener('click', (e) => {
     e.stopPropagation();
     startGame();
@@ -901,9 +915,8 @@ option{background:#fff;color:#154052}
   }
 
   const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
-  let clock=0,pace=1.6;
+  let clock=0;const pace=2.2;
   const feeders=new Map();
-  document.getElementById('pace').addEventListener('change',e=>pace=Number(e.target.value));
   function feedAt(x,y){
     if(cleanEvent)return;
     addRipple(x,y);dropFood(x,y,5);
@@ -919,6 +932,7 @@ option{background:#fff;color:#154052}
     if(paused||resultOverlay.classList.contains('show'))return;
     const x=e.clientX,y=e.clientY;
     if(e.button!=null&&e.button!==0)return;
+    if(letter.open||(!trip&&!gameActive&&openBottle(x,y)))return;
     if(trip){if(e.isPrimary!==false)anglerTap(x,y);return}
     if(gameActive){
       for(let i=gameBubbles.length-1;i>=0;i--){
@@ -952,20 +966,7 @@ option{background:#fff;color:#154052}
   function flow(x,y){
     return {u:.12*Math.sin(clock*.47+y*.009)+.06*Math.cos(clock*.31+x*.007),v:.045*Math.cos(clock*.62+x*.014)};
   }
-  document.getElementById('btnFeed').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const rx = rand(width * 0.2, width * 0.8);
-    addRipple(rx, surfaceY);
-    dropFood(rx, surfaceY, 7);
-  });
 
-  document.getElementById('btnLight').addEventListener('click', (e) => {
-    e.stopPropagation();
-    lighting=0;el("lighting").value="0";
-    lightIndex = (lightIndex + 1) % CONFIG.lightModes.length;
-    currentLight = CONFIG.lightModes[lightIndex];
-    e.target.textContent = CONFIG.lightLabels[currentLight];
-  });
 
   // ===== 水面與水中事件 =====
   // Timed visitors use elapsed seconds and keep their own phase.
@@ -1610,6 +1611,7 @@ option{background:#fff;color:#154052}
 
   function createEvent(type){
     if(type==='fishing')castIn=rand(49000,81000);
+    if(type==='bottle')return {type,dir:Math.random()<.5?1:-1,age:0,duration:Math.max(25,Math.min(44,width/48))};
     let activeEvent;
     if(surfaceKinds.includes(type)){
       const duration={paper:20,ducks:22,skip:9,otter:16}[type];
@@ -1653,7 +1655,7 @@ option{background:#fff;color:#154052}
     return activeEvent;
   }
   function triggerRandomEvent(choice){
-    const available=['boat','bubbles','jellyfish','turtle','eel','ray','puff','migration',...surfaceKinds];
+    const available=['bottle','boat','bubbles','jellyfish','turtle','eel','ray','puff','migration',...surfaceKinds];
     if(weather===0||weather===3)available.push('rain');
     const pool=available.filter(k=>!events.some(e=>e.type===k));
     const type=choice||pool[Math.floor(Math.random()*pool.length)];
@@ -1662,7 +1664,6 @@ option{background:#fff;color:#154052}
     if(events.length>=5)events.shift();
     events.push(createEvent(type));
   }
-  document.getElementById('btnEvent').addEventListener('click',()=>triggerRandomEvent());
   document.getElementById('show').addEventListener('change',e=>{
     const type=e.target.value;e.target.value='';
     if(!type)return;
@@ -1677,6 +1678,12 @@ option{background:#fff;color:#154052}
       for(let i=0;i<10;i++)dropFood(rand(35,width-35),rand(surfaceY+15,height-55),Math.min(8,Math.max(0,115-foods.length)));
       triggerFoodCleanEvent(type);return
     }
+    if(type==='bottle'){
+      if(trip||gameActive)return;
+      triggerRandomEvent(type);
+      const b=events.find(o=>o.type==='bottle');b.dir=1;b.age=b.duration*.17;
+      el('controls').hidden=true;el('fold').textContent='展開工具';return
+    }
     triggerRandomEvent(type)
   });
   function updateAndDrawEvent(elapsed){
@@ -1690,6 +1697,7 @@ option{background:#fff;color:#154052}
       }
     }
     for(const e of events){
+      if(e.type==='bottle'){if(!gameActive&&!trip&&!letter.open)e.age+=elapsed/1000;continue}
       e.dt=elapsed/1000;e.age=(e.age||0)+e.dt;
       ctx.save();drawOne(e);ctx.restore()
     }
@@ -2468,8 +2476,8 @@ option{background:#fff;color:#154052}
           chasedBubble = true;
           this.targetAngle = Math.atan2(bestBubble.y - this.y, bestBubble.x - this.x);
           const original=curSpeed*rivalInfo.mult;
-          targetSpeed=pace===1?original:Math.max(original*pace,1.25*pace);
-          turnRate = isLightning ? 0.38 : (pace===1?.14:.23);
+          targetSpeed=Math.max(original*pace,1.25*pace);
+          turnRate = isLightning ? 0.38 : .23;
           const d = dist(this.x, this.y, bestBubble.x, bestBubble.y);
           if (d < bestBubble.r + this.baseSize * this.growth * (0.58 + this.z * 0.52) * 0.7) {
             const idx = gameBubbles.indexOf(bestBubble);
@@ -2511,7 +2519,7 @@ option{background:#fff;color:#154052}
 
       const desiredVx = Math.cos(this.angle) * targetSpeed;
       const desiredVy = Math.sin(this.angle) * targetSpeed;
-      const accel = chasedBubble ? (isLightning ? 0.34 : (pace===1?.12:.20)) : this.action==='覓食'&&!isRival?.105:.032;
+      const accel = chasedBubble ? (isLightning ? 0.34 : .20) : this.action==='覓食'&&!isRival?.105:.032;
       this.vx += (desiredVx - this.vx) * accel;
       this.vy += (desiredVy - this.vy) * accel;
 
@@ -2981,7 +2989,7 @@ option{background:#fff;color:#154052}
     }
     el('rodPause').textContent=r.pause?'繼續':'暫停'
   }
-  for(const id of ['rodStart','rodRestart','rodAgain'])el(id).addEventListener('click',newTrip);
+  for(const id of ['rodRestart','rodAgain'])el(id).addEventListener('click',newTrip);
   for(const id of ['rodExit','rodReturn'])el(id).addEventListener('click',exitTrip);
   el('rodPause').addEventListener('click',pauseTrip);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&trip&&!trip.pause)pauseTrip()});
@@ -3075,16 +3083,377 @@ option{background:#fff;color:#154052}
     }
     ctx.restore()
   }
+  // Local calendar date, independent of the aquarium's accelerated clock.
+  const messages=[
+  [
+    "好消息像剛烤好的麵包，還沒送到手上，就先聞到了香味。",
+    "今天的點子像爆米花，第一顆噗地跳起來，後面就熱鬧了。",
+    "你才說想玩躲貓貓，連煩惱都躲得找不到了。",
+    "今天有個小驚喜，像穿上去年的外套，口袋裡竟有一枚五十元。",
+    "你的笑聲今天有回音，笑一聲，會從好幾張臉上聽見回答。",
+    "今天的你自帶順風，連逆著走的螃蟹都願意替你帶路。"
+  ],
+  [
+    "今天像打開便當，才發現最喜歡的那道菜，底下還藏著一份。",
+    "今天像拆一包餅乾，裡面每一片都完整，連最下面那片也是。",
+    "你今天的記性像有小書籤，翻到哪裡，都找得到要用的那一頁。",
+    "有一朵雲今天專程來接你，剛好把你走的那一段路遮得涼涼的。",
+    "你隨口說的一句話，可能正是某個人等了一早上的鼓勵。",
+    "今天的你像走在自動步道上，照平常的速度走，也能早一點到。"
+  ],
+  [
+    "今天的難題像打了結的鞋帶，輕輕拉對一頭，整個結就鬆了。",
+    "你今天有種神奇的本領，連揉皺的草稿紙都能投出漂亮的三分球。",
+    "今天像喝熱可可，杯子都快見底了，才發現還有一顆小棉花糖。",
+    "你的耐心像一根釣竿，安靜一下，就有好消息來拉拉你的袖子。",
+    "今天有人跟你心有靈犀，你才翻開作業，他就把尺推過來了。",
+    "今天的天空偷偷幫你按了慢動作，讓你看清楚一件很美的小事。"
+  ],
+  [
+    "今天像找了半天的橡皮擦，突然從筆袋的小夾層裡探出頭來。",
+    "你今天像剛充飽電的遙控車，小小一個斜坡，正好拿來加速。",
+    "今天的幸運是打開冰箱時，最想喝的那瓶剛好冰到冒水珠。",
+    "你的小疑問像一顆鈕扣，扣上它，整件事就整整齊齊了。",
+    "今天的你像一棵大樹，光是站在那裡，就有人想來你身邊乘涼。",
+    "今天有一段空白時間，大小剛好裝得下一場白日夢。"
+  ],
+  [
+    "你的幸運像一封漂了很久的信，海那麼大，它還是挑中了你的手心。",
+    "今天的你像一枝雙色筆，換個方向，又能畫出另一種精彩。",
+    "你的運氣好到連吃玉米時，第一排都肯乖乖地整排掉下來。",
+    "今天的好心情像翹翹板，有朋友坐到另一端，快樂就升高了。",
+    "有個答案正在溜滑梯，咻一下，就會滑進你腦袋裡。",
+    "今天像下課鐘剛響，你喜歡的遊戲就差一個人，大家都在喊你的名字。"
+  ],
+  [
+    "今天的你像一本剛翻開的書，第一頁就遇到喜歡的角色。",
+    "你今天像踩到一格跳得特別高的跳格子，一步就跨過小麻煩。",
+    "你的好運像剝橘子，整片果皮一路剝到底，居然沒斷。",
+    "今天的風很會翻書，替你停在一張看了就想笑的插圖上。",
+    "你的小小幫忙像放進水裡的茶包，慢慢讓整杯水都有了香氣。",
+    "今天的你有一雙尋寶眼，平常走過一百次的地方，也會看見新東西。"
+  ],
+  [
+    "今天像上臺前忘了一句臺詞，剛好在台下看見一個懂你的笑容，就想起來了。",
+    "你今天的勇氣像剛學會騎車，回頭才發現，身後的手早就放開了。",
+    "好事今天搭了同一班車，一件下車，後面還跟著一件。",
+    "今天像在寒流來的早晨，從烘乾機裡拿到一雙暖呼呼的襪子。",
+    "你的想像力像一團黏土，連小失誤都能捏成一隻可愛的恐龍。",
+    "今天有個人會記得你隨口提過的小事，讓你心裡暖一下。"
+  ],
+  [
+    "今天的靈感像躲在鉛筆裡的小魚，筆尖一碰到紙，就游出來了。",
+    "你今天像圓規穩穩站住了腳，轉一圈，就有漂亮的成果。",
+    "今天的好運像一顆剛出爐的地瓜，剝開薄皮，裡面亮得像太陽。",
+    "你今天特別會接話，連冷笑話都能接成一串笑聲。",
+    "今天像游泳換氣的那一刻，剛好聽見岸上有人替你加油。",
+    "你的靈感像粉筆灰裡的一小點星光，擦乾淨黑板，才看見它在閃。"
+  ],
+  [
+    "今天的你像一隻找到暖窗臺的貓，伸個懶腰，陽光就替你蓋好被子。",
+    "今天的你像一張貼得筆直的保護貼，一次到位，連小氣泡都沒有。",
+    "幸運今天穿了拖鞋，走起路來很安靜，等你發現時已經坐在旁邊了。",
+    "今天像剪開一張摺好的紙，原本隨手剪的幾刀，展開竟是一朵花。",
+    "你說出口的第一聲早安，會替今天打開一扇很好聊的門。",
+    "今天的你像雨後的操場，雲一散，又有好多地方可以跑。"
+  ],
+  [
+    "今天的你像一顆剛好滾進球門的球，連風都偷偷幫你踢了最後一腳。",
+    "你今天的好運像一顆水煮蛋，蛋殼一敲，咕溜一下就剝乾淨了。",
+    "你的心情像剛洗好的棉被，翻個身，還聞得到太陽的味道。",
+    "今天你和時間配合得剛剛好，寫完最後一個字，鐘聲才響。",
+    "今天像在圖書館找書，想借的那本正好有人剛還。",
+    "你今天的腦袋像開了兩扇窗，一邊吹進問題，另一邊飛出好點子。"
+  ],
+  [
+    "今天的你像小船遇到順風，槳才划了兩下，岸上的樹就退了好遠。",
+    "今天的你像一艘紙船，連小水窪都能變成探險的海洋。",
+    "有個好消息正在排隊，前面只剩一個人，那個人就是你。",
+    "今天像買到一支甜筒，吃到最尖的地方，還有一小塊巧克力。",
+    "你的認真今天像會發光的螢光筆，別人一眼就看見了。",
+    "今天有人願意陪你多走一小段路，連回家的路都變短了。"
+  ],
+  [
+    "今天的答案像躲在雲後面的月亮，你抬頭的那一刻，雲就散了。",
+    "今天的你像一隻壁虎，遇到有點陡的地方，也有自己的拿手辦法。",
+    "你的好運像剛好湊齊的零錢，連最後一枚一元都有用武之地。",
+    "今天像走進冷氣房的第一秒，整個人從驚嘆號鬆成了波浪號。",
+    "你的一句「一起嗎？」有機會替今天多添一個好隊友。",
+    "今天的靈感像偷偷長高的竹筍，昨天才冒出頭，今天已經能量身高了。"
+  ],
+  [
+    "今天的你像坐在公車靠窗的位置，太陽曬不到，風景全看得到。",
+    "今天像在一堆黑襪子裡伸手一抓，兩隻居然花色相同。",
+    "你的好奇心今天帶了放大鏡，會從一件小事裡發現大樂趣。",
+    "今天的你像一顆小太陽，連坐在最後一排的人也能收到你的暖意。",
+    "你想做的事像等了好久的公車，才剛走到站牌，它就轉進來了。",
+    "今天的小幸福是咬下一口紅豆餅，從第一口就吃得到餡。"
+  ],
+  [
+    "你的好運像上學路上的一排綠燈，連鞋帶都乖乖地一路沒鬆開。",
+    "今天你有一張隱形的通行證，平常卡住的地方，輕輕一推就開了。",
+    "你的笑容像按下相機的快門，讓身邊的人都跟著笑了一次。",
+    "今天像打開一盒色鉛筆，想用的那一枝，筆尖剛好削好了。",
+    "今天的你像睡醒的小海獺，伸伸手，就碰到漂來的好朋友。",
+    "有個小願望正在穿鞋，準備出門來找你了。"
+  ],
+  [
+    "今天的你像一張折得有點歪的紙飛機，偏偏飛得又遠又漂亮。",
+    "今天的你好像有磁鐵，走到哪裡，都能吸到幾個有趣的點子。",
+    "今天的運氣像吃湯圓，輕輕一咬，剛好是最喜歡的口味。",
+    "你的努力像藏在土裡的根，今天會有一片新葉子替它打招呼。",
+    "今天像快要下雨時抬頭看，雲縫裡竟然掛了一小段彩虹。",
+    "你剛好知道一個別人很想知道的答案，今天換你當小老師。"
+  ],
+  [
+    "今天的勇氣像剛發芽的小豆子，睡了一覺，就把頭頂的泥土推開了。",
+    "今天的你像抓到節奏的跳繩高手，繩子一圈圈過，腳步越來越輕。",
+    "好心情像一杯剛搖好的汽水，連走路都忍不住冒出小泡泡。",
+    "今天像借到一本舊書，裡面夾著一片形狀完美的葉子。",
+    "你的好運像一隻很有耐心的蝴蝶，你站著不動，它反而停在你肩上。",
+    "你今天的直覺像校園裡的貓，總知道哪個角落最舒服。"
+  ],
+  [
+    "今天的你像剛好接住一片落葉，連秋天都想跟你擊掌。",
+    "今天的你像一盞小夜燈，不用很耀眼，也能讓人安心。",
+    "今天像往自動販賣機投了硬幣，飲料掉下來時，還附上一聲恭喜。",
+    "你的想法今天像一條捷徑，帶著整組同學提早走到終點。",
+    "好運像小狗聽見零食袋的聲音，一聽見你笑，就飛奔過來。",
+    "今天的你像在水裡做了一個漂亮的轉身，換個方向就游得特別順。"
+  ],
+  [
+    "你的好運像一隻認得路的小貓，繞了幾條巷子，還是跑來蹭你的腳。",
+    "今天像剛好踩進一地樹影，連最熱的那段路都涼了半截。",
+    "你的好運像一個偷偷練習了很久的魔術，今天終於要表演給你看。",
+    "一個看似普通的問題，今天會像扭蛋一樣，轉出你最想要的那一款。",
+    "今天你有個很棒的聽眾，連故事裡最小的笑點都接得住。",
+    "今天的你像剛烤好的吐司，稍微跳一下，就能把大家的注意力吸過來。"
+  ],
+  [
+    "你的好運像一杯快喝完的珍珠奶茶，最後一吸，正好把最後一顆珍珠也帶走了。",
+    "你的好運像泡在牛奶裡的餅乾，拿起來時剛好變軟，又沒斷掉。",
+    "今天的你像風箏，風越大，越能看見平常看不到的風景。",
+    "你腦袋裡那幾隻迷路的小羊，今天會自己排好隊，一隻一隻跳過去。",
+    "今天像久違的同桌又坐到你旁邊，連安靜都很有默契。",
+    "你的手氣像翻牌遊戲的第一回合，翻開兩張，剛好是一對。"
+  ],
+  [
+    "今天的你像一塊拼圖，轉個方向，就找到剛好適合自己的位置。",
+    "今天像從操場走回來，打開水壺，冰塊還在裡面叮叮噹噹。",
+    "你今天有個小超能力，能把一聲嘆氣變成一聲「原來如此！」",
+    "好運像剛開門的電梯，裡面的人正好替你按住開門鍵。",
+    "今天的你像一支蠟筆，畫到紙的邊邊，才發現旁邊還能接一大張。",
+    "今天有人會替你留個好位置，大小剛好容得下你和你的書包。"
+  ],
+  [
+    "今天的默契像和好朋友同時開口，連第一個字都一模一樣。",
+    "你的幸運像拔蘿蔔，原本只看到一點綠，拉出來卻大得要用兩隻手抱。",
+    "今天的你像一枚小小的齒輪，輕輕一轉，大家就一起動起來了。",
+    "今天像哼了一句歌，隔壁的人剛好會唱下一句。",
+    "你的點子像剛學會跳躍的海豚，一冒出水面，就有人為你拍手。",
+    "今天的小快樂像一張摺好的小紙條，等你打開，裡面畫了一張笑臉。"
+  ],
+  [
+    "你的好運像口袋裡忘了吃的糖，伸手找別的東西，卻摸到一點甜。",
+    "今天像把棉被往上一拉，腳趾頭竟然還有地方可以躲。",
+    "你的好運像一顆準時的流星，在你想好願望以後才劃過天空。",
+    "今天你說的話像一把小梳子，輕輕幾下，就把一場誤會梳開了。",
+    "你今天像有一雙彈簧鞋，跌坐一下，也能笑著彈回來。",
+    "今天有件好事像書包裡那枝備用鉛筆，在最需要它的時候出現。"
+  ],
+  [
+    "你的好運像削鉛筆時捲出的一整朵花，連準備工作都有小驚喜。",
+    "今天的你像一塊海綿，玩著玩著，就把新本領吸進去了。",
+    "今天像拆到一包海苔，吃完才發現，手裡其實拿了兩包。",
+    "你的好運像一把剛撐開的傘，底下還有位置可以邀請一個朋友。",
+    "今天的靈感像從袖口探出頭的小兔子，耳朵先出來，驚喜跟在後頭。",
+    "有一件你練了好幾次的事，今天會像拉鍊一樣，咻地一路拉到底。"
+  ],
+  [
+    "今天像排隊輪到你的時候，剛好又端出一盤熱騰騰的雞塊。",
+    "今天像坐上摩天輪，轉到最高點的時候，雲剛好散開。",
+    "你的耐心像一碗慢慢熬好的湯，今天終於可以喝到第一口了。",
+    "好運今天學會了分身術，早上一個小驚喜，下午還有一個。",
+    "今天的你像一條彩色粉筆，走過平凡的一天，也留下一點自己的顏色。",
+    "有人會把你的玩笑記到放學，想起來又笑了一次。"
+  ],
+  [
+    "你的幸運像一顆超會彈的球，送給別人一點快樂，又彈回來兩倍。",
+    "今天像翻開全新的筆記本，第一個字就寫得很漂亮。",
+    "你的運氣像一串葡萄，挑了最小的那一顆，居然甜得最厲害。",
+    "今天的你像站在接力區裡，伸出手，剛好有人把好機會交給你。",
+    "一個原本很小的念頭，今天會像紙傘一樣，慢慢撐出一片風景。",
+    "今天的風把操場上的落葉吹成一條路，像在邀你去散步。"
+  ],
+  [
+    "今天的你像撿到一把小鑰匙，試著轉一轉，原來好幾扇門都打得開。",
+    "你今天像一顆被選中的種子，陽光和雨水都排好了值日表來照顧你。",
+    "今天像把書翻到老師說的頁數，一次就翻對，還正好是左邊那頁。",
+    "你的好心情像貼紙，分了一張給朋友，自己的那張還在。",
+    "今天有人會聽懂你沒說完的半句話，還順手把後半句接得很好笑。",
+    "你今天的運氣像拉開窗簾，正好看見一隻小鳥在窗臺上歪頭看你。"
+  ],
+  [
+    "你的好運像一場很懂禮貌的雨，等你走進教室，才開始滴答滴答。",
+    "今天的你像一張蓋滿印章的集點卡，之前累積的小努力可以換禮物了。",
+    "你的好運像一場剛剛好的雪，只落在剉冰碗裡，還淋上了煉乳。",
+    "今天像走進迷宮，才轉第二個彎，就聽見朋友在出口叫你。",
+    "你的靈感今天很守時，會趕在你說「再想一下」之前舉手。",
+    "今天的你像海邊的寄居蟹，會找到一個剛剛好的新選擇。"
+  ],
+  [
+    "你的運氣像投籃時在籃框上轉了三圈的球，讓大家屏住呼吸，最後還是進了！",
+    "好運像一班直達車，今天特地在你家門口多停了一站。",
+    "今天的你像一張會自己找路的明信片，心意能送到對的人手裡。",
+    "今天像吃到一片薄脆披薩，牽起來的起司比你的手臂還長。",
+    "你的一個小發現，會像在藏寶圖上畫了個圈，讓大家都興奮起來。",
+    "今天的心情像剛吹好的泡泡，陽光一照，連邊邊都是彩色的。"
+  ],
+  [
+    "你今天的運勢，就像剛打了個哈欠，旁邊就有人遞來一顆枕頭。",
+    "今天像拼完最後一塊積木，抬頭才發現，蓋得比自己還高。",
+    "你今天的反應像一隻守在洞口的貓，機會一探頭就接住了。",
+    "好消息今天藏在一句「對了，還有一件事」後面。",
+    "今天的你像一陣涼風，經過誰的身邊，誰的眉頭就鬆了一點。",
+    "你的好運像搭上剛洗好的床單，今晚的夢也有陽光的味道。"
+  ],
+  [
+    "今天像吃西瓜，第一口就咬到最甜的那一塊，還剛好沒有籽。",
+    "今天像打開彩色筆盒，連最常用的那一枝都還有滿滿的墨水。",
+    "你的點子像一顆會滾的雪球，找幾個人一起想，就越滾越大。",
+    "今天有個微笑正在找失主，仔細看看，好像是你的。",
+    "你的好運像搭船時遇到的海豚，陪你走了一段，還跳起來跟你打招呼。",
+    "今天的你像剛找到節拍的鼓手，敲一下，整個樂隊都跟上來了。"
+  ],
+  [
+    "今天的你像在沙灘上畫了一顆星星，海浪送來一枚貝殼，剛好放在正中央。",
+    "今天像把手伸進抽獎箱，摸到的第一張就是自己畫的幸運圖案。",
+    "你的小小堅持像每天澆一點水，今天終於等到花苞偷偷張開。",
+    "今天的你像一支剛磨好的鉛筆，連轉彎的地方都畫得特別順。",
+    "今天有個笑話像在口袋裡養了一隻小青蛙，一開口就蹦出來了。",
+    "你的好運像看完故事後翻到最後一頁，發現還有一篇特別篇。"
+  ]
+];
+
+  const noteKey='aquarium.sprout.fortune.v1';
+  let progress=null;
+  function dailyNote(now){
+    const y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+    const day=Date.UTC(y,m-1,d)/86400000;
+    const choices=messages[day%31];
+    if(!progress){
+      try{progress=JSON.parse(localStorage.getItem(noteKey))}catch{}
+    }
+    const n=progress?.day===day&&Number.isInteger(progress.next)&&progress.next>=0&&progress.next<6?progress.next:0;
+    progress={day,next:(n+1)%6};
+    try{localStorage.setItem(noteKey,JSON.stringify(progress))}catch{}
+    return {date:y+' 年 '+m+' 月 '+d+' 日',
+      grade:['中上','大吉','吉','上吉','大吉','吉','上吉'][(day%31+n)%7],text:choices[n]}
+  }
+  function showNote(){
+    const note=dailyNote(new Date());
+    el('dayStamp').textContent=note.date;
+    el('luck').textContent=note.grade;
+    el('saying').textContent=note.text;
+  }
+  const letter=el('letter');
+  letter.addEventListener('click',ev=>{
+    if(ev.target!==letter)return;
+    const b=letter.getBoundingClientRect();
+    if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)letter.close()
+  });
+  function openBottle(x,y){
+    const i=events.findIndex(o=>o.type==='bottle'&&Math.abs(x-o.x)<=46&&Math.abs(y-o.y)<=35);
+    if(i<0)return false;
+    const [e]=events.splice(i,1);
+    feeders.clear();el('controls').hidden=true;el('fold').textContent='展開工具';
+    showNote();
+    letter.style.setProperty('--dx',(e.x-width/2)+'px');letter.style.setProperty('--dy',(e.y-height/2)+'px');
+    letter.showModal();return true
+  }
+  function bottleScene(e){
+    if(e.age>=e.duration){e.done=true;return}
+    const t=e.age,u=t/e.duration;
+    e.x=e.dir>0?-46+(width+92)*u:width+46-(width+92)*u;
+    e.y=wave(e.x)-6+Math.sin(t*2.35)*2;
+    ctx.save();ctx.translate(e.x,e.y);
+    const dot=(...a)=>ellipse(ctx,...a);
+    const angle=-.46+.1*Math.sin(t*1.8)+.14*swell()*Math.cos(t*3);
+    const shade=(h,stops)=>{
+      const g=ctx.createLinearGradient(0,-h,0,h);
+      for(const [n,c] of stops)g.addColorStop(n,c);
+      return g
+    };
+    const rect=(x,y,w,h,r,fill,edge)=>{
+      ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+      if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.85;ctx.stroke()}
+    };
+    dot(-9,12,29,3.5,'#0c637e36');
+    curve('#ffffffb0',1,-39,10,-20,7,-9,10,9,13,28,8);
+    ctx.save();ctx.rotate(angle);
+    // A clear central window with thicker, blue-green edges.
+    const rim=shade(15,[[0,'#257797e0'],[.07,'#bafefaee'],[.13,'#50c1cf70'],[.29,'#d5faff25'],[.48,'#cfffff0a'],[.67,'#52c6d629'],[.81,'#18839964'],[.91,'#78f9e9b8'],[1,'#186783dd']]);
+    ctx.beginPath();ctx.moveTo(-23,-15);ctx.lineTo(5,-15);
+    ctx.bezierCurveTo(17,-15,14,-6,23,-6);ctx.lineTo(29,-6);ctx.lineTo(29,6);ctx.lineTo(23,6);
+    ctx.bezierCurveTo(14,6,17,15,5,15);ctx.lineTo(-23,15);ctx.bezierCurveTo(-32,15,-32,10,-32,0);
+    ctx.bezierCurveTo(-32,-10,-32,-15,-23,-15);ctx.closePath();
+    ctx.fillStyle=rim;ctx.fill();ctx.strokeStyle='#11637dbf';ctx.lineWidth=1.3;ctx.stroke();
+    ctx.save();ctx.clip();
+    ctx.save();ctx.rotate(-angle);
+    curve('#f5ffffaf',1.3,-40,7,-15,2,1,6,15,10,33,6);
+    ctx.restore();
+    dot(-28,0,3.8,13.7,'#1c92a554');
+    curve('#eaffffda',1.4,-27,-12,-32,-4,-27,12);
+    curve('#0b839a8c',.9,-24,-13,-28,0,-24,13);
+    // Rolled letter sits behind the glass.
+    ctx.save();ctx.translate(-1,2);ctx.rotate(.065);
+    dot(-6,5,18,3.5,'#09566542');
+    rect(-22,-6,29,12,1.8,shade(6,[[0,'#eab566'],[.28,'#fff9d8'],[.67,'#ffe6a7'],[1,'#b77940']]),'#af743da0');
+    dot(7,0,2.65,6,'#b07743');dot(7,0,2.15,5.2,'#fff1b9');dot(7,.4,1.2,4,'#bd8546');dot(6.6,1,.65,3,'#ffecc1');
+    rect(-11,-6.4,3.6,12.8,1,'#b43329');dot(-9,0,4,4,'#b43426');dot(-9,-.5,3.4,3.4,'#eb5540');dot(-9,-.7,1.6,1.6,'#ffde80');
+    ctx.restore();
+    // The specular band travels across both the glass and the letter.
+    const glint=-10+21*Math.sin(t*.87);
+    const shine=ctx.createLinearGradient(glint-7,-3,glint+6,3);
+    for(const [n,c] of [[0,'#ffffff00'],[.38,'#ffffff0d'],[.46,'#ffffff75'],[.63,'#ffffff35'],[1,'#ffffff00']])shine.addColorStop(n,c);
+    ctx.fillStyle=shine;ctx.fillRect(-33,-16,64,32);
+    curve('#fffffffa',2.3,-27,-9,-25,-12,-20,-12,-14,-12,-10,-12);
+    curve('#ffffffdb',1.1,-7,-12,-1,-12,4,-12);
+    curve('#ffffffed',1.8,10,-11,14,-10,16,-6);
+    curve('#e0fffccc',1.2,-23,12,-3,14,7,12);
+    curve('#ffffffc4',.9,-20,-8,-7,-9,2,-8);
+    dot(-22,-5,1.35,1.35,'#ffffffdd');dot(-19,-7,.65,.65,'#fff');
+    ctx.restore();
+    rect(26,-4.7,13,9.4,1.6,shade(5,[[0,'#874123'],[.32,'#f4bf76'],[.74,'#c47f43'],[1,'#834126']]),'#915930');
+    dot(39,0,1.8,4.4,'#b87743');dot(35,-2,.72,.6,'#9d552d');dot(33,1,.52,.52,'#874123');
+    rect(24,-7.6,6.4,15.2,2.4,shade(8,[[0,'#498592'],[.18,'#efffff'],[.55,'#69d1d47a'],[1,'#15788c']]),'#186979');
+    curve('#ffffffee',1,26,-5,25,-1,26,4);
+    curve('#f8ffff',1.1,20,-4,21,-4,23,-4);
+    curve('#ae6439',2.4,20,-6,18,0,20,6);
+    curve('#ffdf9e',1.1,20,-6,18,0,20,6);
+    ctx.restore();
+    curve('#f2ffffe8',1.6,-37,12,-28,14,-19,12,-7,10,2,11);
+    curve('#ffffffbd',1,9,10,21,12,31,8);
+    for(let i=0;i<3;i++){
+      const r=3+2*Math.sin(t*3+i*2),x=[-32,11,33][i],y=[-11,-25,2][i];
+      poly(ctx,'#fff5a3',x-r,y,x-.23*r,y-r*.23,x,y-r*1.45,x+r*.23,y-r*.23,x+r,y,x+.23*r,y+.23*r,x,y+r*1.45,x-r*.23,y+.23*r)
+    }
+    ctx.restore()
+  }
   let theme=6,weather=1,lighting=0,night=0,amber=0,cloud=0,wet=0;
   const waters=[['#72e3cf','#098f92','#063842'],['#77eff9','#0878bf','#02254d'],['#9bdac8','#328790','#072936'],['#356697','#133261','#060e2d'],['#f2d8bc','#58aba3','#164954'],['#584396','#182764','#070d29']];
   el('theme').addEventListener('change',e=>{theme=+e.target.value;endLights(true);for(const f of fishes)f.dive=null;diveIn=1200;nextCastle=false;
     if(theme===6){
       nextEventTime=8500;weather=1;lighting=0;el('weather').value='1';el('lighting').value='0';
-      el('btnLight').hidden=false;lightIndex=0;currentLight='bright';el('btnLight').textContent=CONFIG.lightLabels.bright;
+      currentLight='bright';
       events.length=0;raindrops.length=0;
     }for(const f of fishes)if(f.rest){f.rest=0;f.restDue=rand(250,1350)}});
   el('weather').addEventListener('change',e=>{weather=+e.target.value;if(weather){const i=events.findIndex(e=>e.type==='rain');if(i>=0)events.splice(i,1);raindrops.length=0}});
-  el('lighting').addEventListener('change',e=>{lighting=+e.target.value;if(polar.manual)endLights(true);el('btnLight').hidden=lighting!==0;if(lighting!==0){lightIndex=0;currentLight='bright';el('btnLight').textContent=CONFIG.lightLabels.bright}});
+  el('lighting').addEventListener('change',e=>{
+    const v=e.target.value;currentLight=v==='warm'||v==='nap'?v:'bright';
+    lighting=currentLight==='bright'?Number(v):0;
+    if(polar.manual)endLights(true)
+  });
   function atmosphere(time,ms){
     const date=new Date(),h=date.getHours()+date.getMinutes()/60+date.getSeconds()/3600;
     const hour=lighting===2?(time/5000+8)%24:h;
@@ -3660,7 +4029,10 @@ option{background:#fff;color:#154052}
       ctx.beginPath(); ctx.ellipse(r.x,r.y,r.r,r.r*(r.y===surfaceY?.13:1),0,0,Math.PI*2); ctx.stroke();
     }
 
-    drawSurfaceLine(time);updateAndDrawEvent(elapsed);if(trip?.fish)trip.fish.draw();drawRaft(elapsed);motes(time);magnify();ctx.restore();
+    drawSurfaceLine(time);updateAndDrawEvent(elapsed);if(trip?.fish)trip.fish.draw();drawRaft(elapsed);motes(time);
+    const bottle=events.find(e=>e.type==='bottle');
+    if(bottle&&!trip&&!gameActive&&!letter.open)bottleScene(bottle);
+    magnify();ctx.restore();
     requestAnimationFrame(animate);
   }
 
