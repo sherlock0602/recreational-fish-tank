@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>立體悠閒教室水族箱 v19.26</title>
+<title>立體悠閒教室水族箱 v19.27</title>
 <style>
   * {
     margin: 0;
@@ -255,10 +255,17 @@ option{background:#fff;color:#154052}
 #saying{font:600 20px/1.85 "Noto Serif TC","Microsoft JhengHei",serif;margin:0 auto 13px;max-width:15em;text-wrap:pretty}
 #letter svg{display:block;margin:8px auto 18px}
 #letter button{font:600 15px system-ui;border:none;border-radius:30px;background:#176668;color:white;cursor:pointer;padding:10px 26px;touch-action:manipulation}
+#letter.opening{width:min(520px,92vw,119dvh);overflow:hidden;border-radius:24px}
+#letter.opening article,#unseal{display:none}
+#letter.opening #unseal{display:block;width:100%;height:auto}
+#letter.revealed{animation:paperIn .55s ease-out both}
+@keyframes paperIn{from{transform:scale(.78,.12);opacity:.5}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#letter.revealed{animation:none}}
 </style>
 </head>
 <body>
 <dialog id="letter" aria-labelledby="letterTitle" aria-describedby="saying">
+<canvas id="unseal" width="1040" height="760" aria-label="小豆芽打開漂流瓶，點一下查看今日運勢"></canvas>
 <article>
 <h2 id="letterTitle">漂流瓶 · 今日運勢</h2>
 <time id="dayStamp"></time><div aria-live="polite"><strong id="luck"></strong><p id="saying"></p></div>
@@ -1536,11 +1543,13 @@ option{background:#fff;color:#154052}
     ctx.translate(fx,fy);ctx.rotate(tilt);ctx.translate(sz*(large?1.03:.846),-sz*.04);
     const scale=sz/f.radius();ctx.scale(scale,scale);f.draw();ctx.restore()
   }
+  let sproutSeat;
   function drawRaft(dt,detail=false){
     drift+=dt*.001;
     const t=drift,x=detail?0:width*(.42+.19*Math.sin(t*.048)) + 4*Math.sin(t*.45),
       y=detail?Math.sin(t*1.6):wave(x)+1, s=detail?1:Math.min(1.09,width/335)*(1-.23*swell()),
       a=detail?.028*Math.cos(t*1.6):Math.atan2(wave(x+40)-wave(x-40),80)*.58;
+    if(!detail)sproutSeat={x:x+15*s*Math.cos(a),y:y+15*s*Math.sin(a)};
     const e=events.find(o=>o.type==='fishing');
     const bend=trip?.fish?(trip.stage==='cast'?Math.min(1,trip.age/.45):trip.stage==='reel'?Math.max(0,1-trip.age*2):1):e?Math.min(1,e.age*2,e.state==='up'?e.currentDepth/52:1):0;
     const {force=0,recoil=0,raise=0}=e?.guest?castMotion(e):{};
@@ -3373,14 +3382,12 @@ option{background:#fff;color:#154052}
     letter.style.setProperty('--dx',(e.x-width/2)+'px');letter.style.setProperty('--dy',(e.y-height/2)+'px');
     letter.showModal();return true
   }
-  function bottleScene(e){
-    if(e.age>=e.duration){e.done=true;return}
-    const t=e.age,u=t/e.duration;
-    e.x=e.dir>0?-46+(width+92)*u:width+46-(width+92)*u;
-    e.y=wave(e.x)-6+Math.sin(t*2.35)*2;
-    ctx.save();ctx.translate(e.x,e.y);
+  function glass(ctx,t,angle,pop,lift){
     const dot=(...a)=>ellipse(ctx,...a);
-    const angle=-.46+.1*Math.sin(t*1.8)+.14*swell()*Math.cos(t*3);
+    function curve(color,w,x,y,...p){
+      ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);
+      for(let i=0;i<p.length;i+=4)ctx.quadraticCurveTo(...p.slice(i,i+4));ctx.stroke()
+    }
     const shade=(h,stops)=>{
       const g=ctx.createLinearGradient(0,-h,0,h);
       for(const [n,c] of stops)g.addColorStop(n,c);
@@ -3390,9 +3397,19 @@ option{background:#fff;color:#154052}
       ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
       if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.85;ctx.stroke()}
     };
-    dot(-9,12,29,3.5,'#0c637e36');
-    curve('#ffffffb0',1,-39,10,-20,7,-9,10,9,13,28,8);
-    ctx.save();ctx.rotate(angle);
+    function scroll(){
+    dot(-6,5,18,3.5,'#09566542');
+    rect(-22,-6,29,12,1.8,shade(6,[[0,'#eab566'],[.28,'#fff9d8'],[.67,'#ffe6a7'],[1,'#b77940']]),'#af743da0');
+    dot(7,0,2.65,6,'#b07743');dot(7,0,2.15,5.2,'#fff1b9');dot(7,.4,1.2,4,'#bd8546');dot(6.6,1,.65,3,'#ffecc1');
+      for(const x of [-20,-18,2,4])rect(x,-5.6,.55,11.2,.2,'#bd8037');
+      for(let j=0;j<3;j++)rect(-6,-3+j*2,6-j, .55,.2,'#94602baa');
+      curve('#9e7439',.55,-17,3,-14,1,-14,-3);
+      dot(-16,-1,1,1.8,'#739261',-.7);dot(-13,-2,1,1.7,'#537d59',.7);
+      rect(-11,-6.5,3.8,13,1,'#982d35');rect(-10.5,-6.5,.65,13,.2,'#ff9470');
+      dot(-9,.4,4.3,4.2,'#862737');dot(-9,-.2,3.8,3.8,'#ed553c');dot(-9,0,3,3,'#b92731');
+      for(let i=0;i<5;i++){const a=1.257*i;dot(-9+1.4*Math.sin(a),-1.4*Math.cos(a),.67,1.14,'#ffdf84',a)}
+      dot(-9,0,.55,.55,'#fffbcd');
+    }
     // A clear central window with thicker, blue-green edges.
     const rim=shade(15,[[0,'#257797e0'],[.07,'#bafefaee'],[.13,'#50c1cf70'],[.29,'#d5faff25'],[.48,'#cfffff0a'],[.67,'#52c6d629'],[.81,'#18839964'],[.91,'#78f9e9b8'],[1,'#186783dd']]);
     ctx.beginPath();ctx.moveTo(-23,-15);ctx.lineTo(5,-15);
@@ -3408,12 +3425,7 @@ option{background:#fff;color:#154052}
     curve('#eaffffda',1.4,-27,-12,-32,-4,-27,12);
     curve('#0b839a8c',.9,-24,-13,-28,0,-24,13);
     // Rolled letter sits behind the glass.
-    ctx.save();ctx.translate(-1,2);ctx.rotate(.065);
-    dot(-6,5,18,3.5,'#09566542');
-    rect(-22,-6,29,12,1.8,shade(6,[[0,'#eab566'],[.28,'#fff9d8'],[.67,'#ffe6a7'],[1,'#b77940']]),'#af743da0');
-    dot(7,0,2.65,6,'#b07743');dot(7,0,2.15,5.2,'#fff1b9');dot(7,.4,1.2,4,'#bd8546');dot(6.6,1,.65,3,'#ffecc1');
-    rect(-11,-6.4,3.6,12.8,1,'#b43329');dot(-9,0,4,4,'#b43426');dot(-9,-.5,3.4,3.4,'#eb5540');dot(-9,-.7,1.6,1.6,'#ffde80');
-    ctx.restore();
+    if(!lift){ctx.save();ctx.translate(-1,2);ctx.rotate(.065);scroll();ctx.restore()}
     // The specular band travels across both the glass and the letter.
     const glint=-10+21*Math.sin(t*.87);
     const shine=ctx.createLinearGradient(glint-7,-3,glint+6,3);
@@ -3426,13 +3438,87 @@ option{background:#fff;color:#154052}
     curve('#ffffffc4',.9,-20,-8,-7,-9,2,-8);
     dot(-22,-5,1.35,1.35,'#ffffffdd');dot(-19,-7,.65,.65,'#fff');
     ctx.restore();
+    ctx.save();ctx.translate(52*pop,24*pop);ctx.globalAlpha*=Math.min(1,(1-pop)*3);
+    ctx.translate(33,0);ctx.rotate(2*pop);ctx.translate(-33,0);
     rect(26,-4.7,13,9.4,1.6,shade(5,[[0,'#874123'],[.32,'#f4bf76'],[.74,'#c47f43'],[1,'#834126']]),'#915930');
     dot(39,0,1.8,4.4,'#b87743');dot(35,-2,.72,.6,'#9d552d');dot(33,1,.52,.52,'#874123');
+    ctx.restore();
     rect(24,-7.6,6.4,15.2,2.4,shade(8,[[0,'#498592'],[.18,'#efffff'],[.55,'#69d1d47a'],[1,'#15788c']]),'#186979');
     curve('#ffffffee',1,26,-5,25,-1,26,4);
     curve('#f8ffff',1.1,20,-4,21,-4,23,-4);
     curve('#ae6439',2.4,20,-6,18,0,20,6);
     curve('#ffdf9e',1.1,20,-6,18,0,20,6);
+    if(lift){
+      ctx.save();ctx.translate(-1+95*lift,2+25*lift);ctx.rotate(.065-angle*lift);
+      const size=1+1.5*lift;ctx.scale(size,size*(1-.24*Math.sin(Math.PI*lift)));scroll();ctx.restore()
+    }
+  }
+  function unsealNote(e){
+    feeders.clear();
+    const panel=el('unseal'),g=panel.getContext('2d'),start=performance.now();
+    letter.style.setProperty('--dx',(e.x-width/2)+'px');letter.style.setProperty('--dy',(e.y-height/2)+'px');
+    letter.classList.add('opening');letter.showModal();
+    let frame,timer,revealed=false;
+    function reveal(){
+      if(revealed||!letter.open)return;
+      revealed=true;cancelAnimationFrame(frame);
+      letter.classList.remove('opening');letter.classList.add('revealed');
+      showNote();letter.querySelector('button').focus({preventScroll:true});
+      timer=setTimeout(()=>letter.close(),15000);
+    }
+    panel.onclick=reveal;
+    letter.addEventListener('close',()=>{
+      cancelAnimationFrame(frame);clearTimeout(timer);panel.onclick=null;
+      letter.classList.remove('opening','revealed')
+    },{once:true});
+    function paint(now){
+      if(!letter.open||revealed)return;
+      const t=(now-start)/1000;
+      if(t>=3.15){reveal();return}
+      const ease=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)};
+      const reach=ease(.28,1.14),pop=ease(1.22,1.8),lift=ease(1.76,2.89);
+      g.save();g.scale(2,2);
+      const sky=g.createLinearGradient(0,0,0,380);
+      for(const [p,c] of [[0,'#8addec'],[.72,'#fff6d8'],[.73,'#85e4d8'],[1,'#219db3']])sky.addColorStop(p,c);
+      g.fillStyle=sky;g.fillRect(0,0,520,380);
+      for(let i=0;i<44;i++)ellipse(g,(i*137+t*9)%540-10,282+i*37%98,5+i%14,1,'#ffffff80');
+      for(let i=0;i<19;i++)ellipse(g,(i*177)%520,30+i*54%240+8*Math.sin(i+t),3+i%9,3+i%9,'#ffffff63');
+      if(portrait.naturalWidth){
+        g.save();g.translate(171,353);g.rotate(.07*reach-.12*pop+.014*Math.sin(t*4));
+        const blink=Math.round(8*Math.max(0,1-Math.abs(t-1.37)/.112));
+        g.drawImage(renderSprout(blink,true),-171,-335,342,421);g.restore()
+      }
+      const x=375-81*reach+8*pop,y=345-72*reach+6*pop,angle=-.38-.82*reach;
+      g.save();g.translate(x,y);g.rotate(angle);g.scale(2.23,2.23);glass(g,t,angle,pop,lift);g.restore();
+      for(let i=0;i<9;i++){
+        const a=i*2.4,r=18+83*pop+15*Math.sin(t*4+i);
+        g.save();g.translate(x+24+Math.cos(a)*r,y-86+Math.sin(a)*r);
+        g.globalAlpha=Math.sin(pop*Math.PI)*.8+.2*lift;
+        g.fillStyle='#fffce1';g.beginPath();g.moveTo(0,-12);g.lineTo(3,-2);g.lineTo(9,0);g.lineTo(2,2);g.lineTo(0,12);g.lineTo(-2,2);g.lineTo(-9,0);g.lineTo(-3,-2);g.fill();g.restore()
+      }
+      g.restore();frame=requestAnimationFrame(paint)
+    }
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();else paint(start)
+  }
+  function bottleScene(e){
+    if(e.age>=e.duration){e.done=true;return}
+    const t=e.age,u=t/e.duration;
+    e.x=e.dir>0?-46+(width+92)*u:width+46-(width+92)*u;
+    e.y=wave(e.x)-6+Math.sin(t*2.35)*2;
+    if(!e.metSprout && sproutSeat && Math.abs(e.x-sproutSeat.x)<38 && Math.abs(e.y-sproutSeat.y)<31){
+      e.metSprout=true;
+      if(Math.random()<.10){
+        events.splice(events.indexOf(e),1);
+        unsealNote(e);return
+      }
+    }
+    ctx.save();ctx.translate(e.x,e.y);ctx.scale(.88,.88);
+    const dot=(...a)=>ellipse(ctx,...a);
+    const angle=-.46+.1*Math.sin(t*1.8)+.14*swell()*Math.cos(t*3);
+    dot(-9,12,29,3.5,'#0c637e36');
+    curve('#ffffffb0',1,-39,10,-20,7,-9,10,9,13,28,8);
+    ctx.save();ctx.rotate(angle);
+    glass(ctx,t,angle,0,0);
     ctx.restore();
     curve('#f2ffffe8',1.6,-37,12,-28,14,-19,12,-7,10,2,11);
     curve('#ffffffbd',1,9,10,21,12,31,8);
